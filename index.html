@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0D111E">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,29 +14,31 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800;900&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('financas_tema');document.documentElement.dataset.t=t==='claro'?'claro':'escuro';}catch(e){}</script>
 <style>
 :root{
-  --bg:#F3F5FB; --surf:#FFFFFF; --surf2:#E8ECF6; --line:rgba(17,24,48,.10); --line2:rgba(17,24,48,.22);
-  --tx:#111729; --tx2:#434C66; --tx3:#75809A;
-  --ac:#2A5BE0; --ac-ink:#FFFFFF; --ac-soft:rgba(42,91,224,.10);
-  --ok:#0E8A5F; --ok-soft:rgba(14,138,95,.11);
-  --info:#6B4BD8; --info-soft:rgba(107,75,216,.11);
-  --war:#9C5F06; --war-soft:rgba(156,95,6,.12);
-  --bad:#B4382F; --bad-soft:rgba(180,56,47,.11);
-  --r:18px; --r-s:12px; --lado:16px; --max:720px;
-  --fd:'Red Hat Display','Red Hat Text',system-ui,sans-serif;
-  --ft:'Red Hat Text',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --bg:#F4F0E7; --surf:#FFFFFF; --surf2:#F1ECE1; --line:rgba(60,48,30,.08); --line2:rgba(60,48,30,.18);
+  --tx:#1B1B1F; --tx2:#4A4740; --tx3:#8C8579;
+  --ac:#1F4E9C; --ac2:#2F64C4; --ac-ink:#FFFFFF; --ac-soft:rgba(31,78,156,.10);
+  --ok:#2E7D57; --ok-soft:rgba(46,125,87,.11);
+  --info:#5B4BC4; --info-soft:rgba(91,75,196,.10);
+  --war:#B8741F; --war-soft:rgba(184,116,31,.12);
+  --bad:#C23A2F; --bad-soft:rgba(194,58,47,.10);
+  --circ:#3A3A3C; --circ-ink:#FFFFFF; --sh:0 10px 30px rgba(60,48,30,.07);
+  --r:28px; --r-s:16px; --lado:16px; --max:720px;
+  --fd:'Plus Jakarta Sans',system-ui,sans-serif;
+  --ft:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
 }
 [data-t="escuro"]{
-  --bg:#0D111E; --surf:#151A2B; --surf2:#1E2539; --line:rgba(205,218,255,.09); --line2:rgba(205,218,255,.20);
-  --tx:#EBEEF8; --tx2:#B5BCD1; --tx3:#7F88A2;
-  --ac:#6C9BFF; --ac-ink:#08112B; --ac-soft:rgba(108,155,255,.14);
-  --ok:#4FCB9B; --ok-soft:rgba(79,203,155,.13);
-  --info:#B7A2FF; --info-soft:rgba(183,162,255,.14);
-  --war:#EBB45F; --war-soft:rgba(235,180,95,.13);
-  --bad:#F38A80; --bad-soft:rgba(243,138,128,.13);
+  --bg:#000000; --surf:#141416; --surf2:#202024; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.16);
+  --tx:#F2F1EE; --tx2:#BDBAB3; --tx3:#85827C;
+  --ac:#2F62C8; --ac2:#4A7DE0; --ac-ink:#FFFFFF; --ac-soft:rgba(74,125,224,.16);
+  --ok:#4CC38A; --ok-soft:rgba(76,195,138,.14);
+  --info:#A897FF; --info-soft:rgba(168,151,255,.14);
+  --war:#E3A24B; --war-soft:rgba(227,162,75,.14);
+  --bad:#F0675A; --bad-soft:rgba(240,103,90,.14);
+  --circ:#26262A; --circ-ink:#FFFFFF; --sh:none;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
@@ -356,6 +358,85 @@ nav .badge{position:absolute;top:2px;right:8px;width:9px;height:9px;border-radiu
   nav button[aria-current="true"] .ico{background:none}
   .toast{bottom:28px}
   .hero{padding-top:28px}
+}
+
+/* ===== visual novo (dez/2026): pílulas, cards arredondados, botões redondos ===== */
+.grad{background:linear-gradient(180deg,var(--ac2),var(--ac))}
+header{border-bottom:none;background:color-mix(in srgb,var(--bg) 92%,transparent)}
+.top{height:66px}
+.brand{overflow:hidden}.brand b{font-size:19px;font-weight:800}.sync{overflow:hidden;text-overflow:ellipsis}
+.mark{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,var(--ac2),var(--ac));box-shadow:0 6px 14px rgba(31,78,156,.30)}
+header .ib{width:44px;height:44px;border-radius:50%;background:var(--circ);color:var(--circ-ink)}
+header .ib:hover,header .ib:active{background:var(--circ);filter:brightness(1.15)}
+header .ib.on{background:var(--circ);color:var(--circ-ink);box-shadow:inset 0 0 0 2px var(--ac2)}
+.ib{border-radius:50%}
+.ib:hover,.ib:active{background:var(--surf2)}
+h1{font-weight:800;letter-spacing:-.025em}
+h2{font-weight:800;font-size:18px}
+.sf{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh)}
+.sf-p{padding:20px}
+.row{padding:0 10px 0 14px;min-height:62px}
+.row-n{font-weight:700}
+.ck::before{border-radius:50%;width:30px;height:30px;border:1.6px solid var(--line2);background:var(--surf2)}
+.ck.on{color:var(--ok)}
+.ck.on::before{background:var(--ok-soft);border-color:transparent}
+/* seletor de mês: pílula creme com setas redondas */
+.mbar{background:transparent;border:none;padding:0;gap:10px}
+.mbar>.ib{width:46px;height:46px;background:var(--surf2);color:var(--tx2)}
+.mbar-l{min-height:52px;border-radius:99px;background:var(--surf2);font-size:17px}
+.mbar-l:hover{background:var(--surf2);filter:brightness(.98)}
+/* abas em pílula */
+.seg{background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:5px;gap:4px;box-shadow:var(--sh)}
+.seg button{border-radius:99px;min-height:42px;font-size:14.5px;font-weight:700;color:var(--tx3)}
+.seg button.on{background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--ac-ink);box-shadow:0 6px 16px rgba(31,78,156,.32)}
+.seg.wrap button{border-radius:20px}
+/* botões */
+.btn{border-radius:99px;border:none;background:var(--surf2);color:var(--ac)}
+[data-t="escuro"] .btn{color:var(--ac2)}
+.btn.pri{background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--ac-ink);box-shadow:0 6px 16px rgba(31,78,156,.28)}
+.btn.dng{background:var(--bad-soft);color:var(--bad);border:none}
+.btn.sm{border-radius:99px}
+.btn.txt{background:none;box-shadow:none}
+/* campos */
+.in{border-radius:var(--r-s);background:var(--surf2);min-height:50px}
+.add{border-top:1px solid var(--line);background:transparent}
+/* selos */
+.chip{padding:4px 11px;font-weight:700}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.tags span{padding:3px 10px}
+/* rótulos em maiúsculas como "TOTAL DO MÊS" */
+.hero-l,.tot>span,.kv span,.two span,.rg-t{text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700;color:var(--tx3)}
+.hero-v b,.tot>b{font-weight:800}
+.tot{padding:22px 20px}
+.bar{height:9px}
+.bar i{background:var(--ok)}
+.rg{border-radius:var(--r);box-shadow:var(--sh)}
+.box,.msg,.sim-r,.cal{border-radius:var(--r-s)}
+.dot{border-radius:50%}
+.dot.on{background:linear-gradient(180deg,var(--ac2),var(--ac));border-color:transparent}
+.est-d{border-radius:16px}
+.cd{border-radius:50%}
+.hrs button,.mins button{border-radius:99px}
+/* folhas */
+.sh{border-radius:30px 30px 0 0}
+.toast{border-radius:99px}
+/* navegação inferior: pílula flutuante */
+nav{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:99px;
+  background:color-mix(in srgb,var(--surf) 94%,transparent);box-shadow:0 12px 30px rgba(0,0,0,.18);padding-bottom:0}
+nav ul{padding:6px}
+nav button{gap:2px;padding:4px 0;border-radius:99px}
+nav .ico{height:28px}
+nav button[aria-current="true"]{background:linear-gradient(180deg,var(--ac2),var(--ac));color:#fff;box-shadow:0 6px 16px rgba(31,78,156,.32)}
+nav button[aria-current="true"] .ico{background:none;color:#fff}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){
+  nav{left:16px;top:16px;bottom:16px;right:auto;width:210px;height:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--surf);box-shadow:var(--sh)}
+  nav ul{padding:66px 10px 0}
+  nav button{border-radius:99px;padding:8px 12px}
+  nav button[aria-current="true"]{background:linear-gradient(180deg,var(--ac2),var(--ac))}
+  body{padding-left:242px;padding-bottom:40px}
+  .toast{bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -764,7 +845,7 @@ A.blur=()=>{blurred=!blurred;applyBlur();};
 let tema=document.documentElement.dataset.t==='claro'?'claro':'escuro';
 function applyTema(){
   document.documentElement.dataset.t=tema;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',tema==='escuro'?'#0D111E':'#F3F5FB');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',tema==='escuro'?'#000000':'#F4F0E7');
   const b=$('b-tema');if(b){b.innerHTML=svg(tema==='escuro'?IC.sun:IC.moon,19);b.setAttribute('aria-label',tema==='escuro'?'Mudar para o tema claro':'Mudar para o tema escuro');}
 }
 
