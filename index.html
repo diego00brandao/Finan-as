@@ -1659,10 +1659,10 @@ function planReservas(){
   return h;
 }
 V.planos=()=>{
-  const tabs=[['extra','Extra'],['dividas','Dívidas'],['reservas','Reservas']];
-  return `<h1>Planos</h1><p class="lead">Dinheiro extra, dívidas e reservas</p>
+  const tabs=[['extra','Extra'],['reservas','Reservas'],['cofre','Cofrinho'],['dividas','Dívidas']];
+  return `<h1>Planos</h1><p class="lead">Dinheiro extra, reservas, cofrinho e dívidas</p>
     <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${l}</button>`).join('')}</div>`
-    +({extra:planExtra,dividas:planDividas,reservas:planReservas}[planTab]||planExtra)();
+    +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:cofreHTML}[planTab]||planExtra)();
 };
 AFTER.planos=()=>dstHint();
 A.planTab=d=>{planTab=d.v;render(true);};
