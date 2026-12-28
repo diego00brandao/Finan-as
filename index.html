@@ -466,6 +466,21 @@ h3{font-size:17px}
 .est-t,.pend-n,.opt b,.lnk{font-size:14px}
 .lead,.hint,.av,.note{font-size:12.5px}
 nav button{font-size:11px}
+
+/* carteira de cartões */
+.wallet{display:flex;flex-direction:column;margin-top:4px}
+.wcard{display:flex;flex-direction:column;justify-content:flex-start;width:100%;border-radius:26px;padding:18px 22px;color:#fff;text-align:left;
+  min-height:74px;margin-bottom:-26px;box-shadow:0 10px 26px rgba(0,0,0,.28);position:relative;transition:transform .15s}
+.wcard:active{transform:scale(.99)}
+.wcard.front{min-height:190px;margin-bottom:0;padding:22px}
+.wc-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wc-top b{font-family:var(--fd);font-size:24px;font-weight:800;letter-spacing:-.02em}
+.wc-pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.18);white-space:nowrap}
+.wc-l{margin-top:auto;font-size:13.5px;font-weight:600;opacity:.85}
+.wc-v{font-family:var(--fd);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.kv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kv3 span{display:block;font-size:12px;color:var(--tx3);font-weight:600}
+.kv3 b{display:block;font-family:var(--fd);font-size:16px;font-weight:800;margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -588,7 +603,7 @@ const same=(a,b)=>String(a).toLowerCase().trim()===String(b).toLowerCase().trim(
 /* ── estado ── */
 let data={},sessions={},sessionItems=[],planning={metas:[],reserva:0,dividas:[]},reservas=[];
 let cards={list:[],limits:{},avulsos:{},parceladas:[]};
-let cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
+let cardSel=null,cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
 
 /* ── normalização (mesmo formato de dados das versões anteriores) ── */
 const nItem=i=>({name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),paid:!!i?.paid});
@@ -1315,22 +1330,31 @@ V.cartoes=()=>{
   if(pend)h+=`<div class="note w act" style="margin-top:16px"><span><b>${pl(pend,'parcela pronta','parcelas prontas')} para lançar.</b> Há meses novos que ainda não receberam as parcelas das compras.</span>
     <button class="btn pri sm" data-a="parcApply">Lançar nas faturas</button></div>`;
   h+=`<div class="sec"><div class="sec-h"><h2>Meus cartões</h2><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>`;
-  h+=cards.list.length?`<div class="grid2">`+cards.list.map(c=>{
-    const L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total;
+  if(cards.list.length){
+    if(!cards.list.includes(cardSel))cardSel=cards.list[0];
+    const face=(c,front)=>{
+      const L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total,prox=det.meses[0];
+      const pct=L>0?Math.round(uso/L*100):0;
+      return `<button class="wcard ${front?'front':''}" style="background:${cardColor(c)}" data-a="cardPick" data-card="${esc(c)}" aria-label="Cartão ${esc(c)}">
+        <span class="wc-top"><b>${esc(c.toLowerCase())}</b>${L>0?`<span class="wc-pill">${pct}% usado</span>`:''}</span>
+        ${front?`<span class="wc-l">${prox?`Fatura de ${esc(prox.k.split(' ')[0].toLowerCase())}`:'Sem fatura em aberto'}</span>
+        <span class="wc-v n">${fmt(prox?prox.v:0)}</span>`:''}
+      </button>`;};
+    const c=cardSel,L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total;
     const pct=L>0?Math.min(uso/L*100,100):0,disp=r2(L-uso);
     const k=L>0&&uso>L?'bad':pct>=80?'war':'ok';
-    return `<div class="sf sf-p">
-      <div class="tl-h"><b>${svg(IC.card,17)}${esc(c)}</b>${L>0?`<span class="chip ${k}">${Math.round(uso/L*100)}% usado</span>`:''}</div>
-      <p class="tl-v n">${fmt(uso)}</p>
-      ${L>0?`<p class="hint" style="margin:2px 0 10px">em aberto, de um limite de <span class="n">${fmt(L)}</span></p>
-        <div class="bar"><i style="width:${pct}%;background:var(--${k})"></i></div>
-        <p class="hint" style="margin-top:8px">${disp>=0?`Livre para usar: <b class="n ok">${fmt(disp)}</b>`:`Passou do limite em <b class="n bad">${fmt(-disp)}</b>`}</p>`
-      :`<p class="hint" style="margin-top:2px">em aberto. Informe o limite para acompanhar o quanto resta.</p>`}
+    h+=`<div class="wallet">${cards.list.filter(x=>x!==c).map(x=>face(x,false)).join('')}${face(c,true)}</div>
+      <p class="hint" style="text-align:center;margin:10px 0 14px">Toque num cartão para trocar.</p>
+      <div class="sf sf-p">
+      <div class="tl-h"><b>Limite</b>${L>0?`<span class="chip ${k}">${Math.round(uso/L*100)}% usado</span>`:''}</div>
+      ${L>0?`<div class="bar" style="margin-bottom:14px"><i style="width:${pct}%;background:var(--${k})"></i></div>
+        <div class="kv3"><div><span>Usado</span><b class="n">${fmt(uso)}</b></div><div><span>Disponível</span><b class="n ${disp>=0?'ok':'bad'}">${fmt(disp)}</b></div><div><span>Total</span><b class="n">${fmt(L)}</b></div></div>`
+      :`<p class="hint">Em aberto: <b class="n">${fmt(uso)}</b>. Informe o limite para acompanhar o quanto resta.</p>`}
       <div class="tl-a">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}
         <button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar':'Informar limite'}</button></div>
-    </div>`;}).join('')+`</div>
-    <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`
-  :`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
+    </div>
+    <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
+  }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
   h+=`<div class="sec"><div class="sec-h"><h2>Compras parceladas</h2><button class="btn pri sm" data-a="parcOpen">Nova compra</button></div>`;
   if(ativas.length){
@@ -1351,6 +1375,15 @@ V.cartoes=()=>{
   return h;
 };
 AFTER.cartoes=()=>ON.sim();
+A.cardPick=d=>{cardSel=d.card;render();};
+function cardColor(c){
+  const n=c.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const M=[['btg','#0B1F45','#22468F'],['picpay','#11C76F','#0A8F4E'],['infinit','#1B1B1F','#3C3C44'],['shopee','#FF6A3D','#E8412A'],['nubank','#9A2BE0','#6A0DAD'],['inter','#FF8A00','#E5486A'],['c6','#2A2A2E','#111114'],['itau','#FF7A00','#E05A00'],['mercado','#2D7FF9','#1450B8'],['santander','#EC1C24','#B3121A'],['caixa','#1C5DB0','#0E3D7A'],['bradesco','#CC092F','#8A061F']];
+  const f=M.find(m=>n.includes(m[0]));
+  if(f)return `linear-gradient(135deg,${f[1]},${f[2]})`;
+  let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;
+  return `linear-gradient(135deg,hsl(${h} 55% 42%),hsl(${(h+30)%360} 60% 30%))`;
+}
 A.cardMonths=d=>{
   const c=d.card,det=cardUsageDetail(c);
   sheet(head(c,`Em aberto por mês: ${fmt(det.total)}`)+`<div class="sh-b sf" style="max-height:56dvh;overflow-y:auto">
