@@ -497,6 +497,20 @@ nav button{font-size:11px}
 .cofre-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--tx2);font-weight:600}
 .cofre-top .ib{width:34px;height:34px}
 .cofre-big{display:block;font-size:36px;font-weight:800;letter-spacing:-.02em;margin:2px 0 10px}
+.pickd{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;background:var(--surf2);border:1px solid var(--line);text-align:left}
+.pickd svg{flex:none;color:var(--tx2)}
+.opt-g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);margin:16px 4px 8px}
+.opt-g:first-child{margin-top:4px}
+.opt-box{border-radius:18px;background:var(--surf2);overflow:hidden}
+.opt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-bottom:1px solid var(--line);text-align:left}
+.opt:last-child{border-bottom:none}
+.opt-t{flex:1;min-width:0}.opt-t b{display:block;font-size:14px;font-weight:700}.opt-t small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.opt-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.opt-dot.bad{background:var(--bad)}.opt-dot.info{background:var(--ac)}
+.opt-r{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.opt.on{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.opt.on .opt-r{border-color:var(--ac);background:radial-gradient(circle,var(--ac) 0 5px,transparent 6px)}
+.opt-scroll{max-height:50vh;overflow:auto;margin-top:6px}
 .cofre-saq{margin-top:14px;display:inline-flex;align-items:center;gap:6px}
 .cofre-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .cofre-kv span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}
@@ -1143,7 +1157,7 @@ function cofreHTML(){
     <div class="cofre-kv"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div>
   </div>`;
   const sq=cf.saques.filter(q=>q.k===cur);
-  if(sq.length)h+=`<div class="sec-h" style="margin-top:22px"><h2>Saiu do cofrinho em ${mes}</h2></div><div class="sf">`+sq.map(q=>`<div class="alloc2" style="padding:12px 15px"><span class="a2-n"><b>${esc(q.name||'Uso livre')}</b><small>${q.tipo==='divida'?'Dívida':q.tipo==='reserva'?'Reserva':'Uso livre'}${q.parc?` · ${pl(q.parc,'parcela','parcelas')}`:''}</small></span><b class="n a2-v bad">− ${fmt(q.value)}</b><button class="ib sm" data-a="cofreSaqDel" data-id="${esc(q.id)}" aria-label="Desfazer">${svg(IC.trash,15)}</button></div>`).join('')+`</div>`;
+  if(sq.length)h+=`<div class="sec-h" style="margin-top:22px"><h2>Saiu do cofrinho em ${mes}</h2></div><div class="sf">`+sq.map(q=>`<div class="alloc2" style="padding:12px 15px"><span class="a2-n"><b>${esc(q.name||'Uso livre')}</b><small>${q.tipo==='divida'?'Dívida':q.tipo==='reserva'?'Reserva':q.tipo==='mes'?'Cobriu o mês':'Uso livre'}${q.parc?` · ${pl(q.parc,'parcela','parcelas')}`:''}</small></span><b class="n a2-v bad">− ${fmt(q.value)}</b><button class="ib sm" data-a="cofreSaqDel" data-id="${esc(q.id)}" aria-label="Desfazer">${svg(IC.trash,15)}</button></div>`).join('')+`</div>`;
   h+=`<div class="sec-h" style="margin-top:22px"><h2>Mês a mês</h2><span class="hint">${cf.pct}% da sobra</span></div><div class="sf">`+rows.map(x=>`<button class="cofre-row${x.k===cur?' cur':''}" data-a="cofreMes" data-k="${esc(x.k)}">
     <span class="cr-m">${esc(short(x.k))}</span>
     <span class="cr-bar"><i style="width:${x.g>0?Math.max(x.g/mx*100,4):0}%"></i></span>
@@ -1158,16 +1172,17 @@ A.cofreSaq=()=>{
   const ops=[];
   reservas.forEach(r=>{const f=Math.max(r2(r.value*r.months-r.saved),0);if(f>0)ops.push({g:'Reservas',v:`reserva:${r.id}`,l:`${r.name} (faltam ${fmt(f)})`});});
   planning.dividas.forEach(d=>{if(d.parcelas-d.pagas>0)ops.push({g:'Dívidas',v:`divida:${d.id}`,l:`${d.name} (saldo ${fmt(saldoDevedor(d))})`});});
-  ops.push({g:'Outro',v:'livre:',l:'Uso livre (emergência, gasto)'});
+  keys().filter(k=>cmpKey(k,nowKey())>=0).forEach(k=>{const f=faltaMes(k);if(f>0)ops.push({g:'Cobrir um mês (entra só o que falta)',v:`mes:${k}`,l:`${longK(k)} (faltam ${fmt(f)})`});});
+  if(!ops.length){toast('Nenhuma reserva, dívida ou mês precisando agora.','err');return;}
   const gs=[...new Set(ops.map(o=>o.g))];
   sheet(head('Tirar do cofrinho',`Disponível em ${longK(cur).toLowerCase()}: ${fmt(disp)}.`)+`<div class="sh-b fg" data-enter="cofreSaqOk">
-    <label class="fd"><span>Pra onde vai</span><select class="in" id="sq-to">${gs.map(g=>`<optgroup label="${esc(g)}">${ops.filter(o=>o.g===g).map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="fd"><span>Pra onde vai</span><input type="hidden" id="sq-to" value="${esc(ops[0].v)}"><div class="opt-scroll">${optList('sq-to',ops,ops[0].v,true)}</div></div>
     ${FM('Valor','sq-val','')}
     <button class="btn sm" data-a="cofreSaqMax" style="justify-self:start">Usar tudo (${fmt(disp)})</button></div>`+acts('cofreSaqOk','Tirar'));
 };
 A.cofreSaqMax=()=>{$('sq-val').value=mv(cofreDisp());};
 A.cofreSaqOk=()=>{
-  const cf=cofreCfg(),disp=cofreDisp(),raw=$('sq-to')?.value||'livre:',ix=raw.indexOf(':'),tipo=raw.slice(0,ix),ref=raw.slice(ix+1);
+  const cf=cofreCfg(),disp=cofreDisp(),raw=$('sq-to')?.value||'',ix=raw.indexOf(':'),tipo=raw.slice(0,ix),ref=raw.slice(ix+1);
   let v=r2(pm(val('sq-val'))||0);
   if(v<=0){toast('Informe o valor.','err');return;}
   if(v>disp+.005){toast(`Só tem ${fmt(disp)} disponível.`,'err');return;}
@@ -1177,15 +1192,18 @@ A.cofreSaqOk=()=>{
     const k=parcelasQuitadas(x,v);if(!k){toast(`Esse valor não cobre uma parcela de ${x.name}.`,'err');return;}
     const r=num(x.taxa)/100,pv=r2(r>0?x.parcela*(1-Math.pow(1+r,-k))/r:x.parcela*k);
     q.value=Math.min(pv,v);x.pagas=Math.min(x.pagas+k,x.parcelas);q.parc=k;q.name=x.name;}
-  else q.name='Uso livre';
+  else if(tipo==='mes'){if(!data[ref])return;const f=faltaMes(ref);if(f<=0){toast(`${longK(ref)} não está faltando nada.`,'err');return;}
+    q.value=Math.min(v,f);q.name=longK(ref);ensure(ref).extras.push({name:'Vindo do cofrinho',value:q.value,from:'cofre:'+q.id});save('data');}
+  else return;
   cf.saques.push(q);save('planning');closeSheet();render();
-  toast(`${fmt(q.value)} saíram do cofrinho${q.tipo==='livre'?'':` para ${q.name}`}.`);
+  toast(`${fmt(q.value)} saíram do cofrinho para ${q.tipo==='mes'?q.name.toLowerCase():q.name}.`);
 };
 A.cofreSaqDel=async d=>{
   const cf=cofreCfg(),i=cf.saques.findIndex(q=>q.id===d.id);if(i<0)return;const q=cf.saques[i];
   if(!await ask({title:'Desfazer?',text:`${fmt(q.value)} voltam pro cofrinho.`,ok:'Desfazer'}))return;
   if(q.tipo==='reserva'){const x=reservas.find(r=>r.id===q.ref);if(x){x.saved=Math.max(r2(x.saved-q.value),0);save('reservas');}}
   if(q.tipo==='divida'){const x=planning.dividas.find(z=>z.id===q.ref);if(x)x.pagas=Math.max(x.pagas-q.parc,0);}
+  if(q.tipo==='mes'&&data[q.ref]){data[q.ref].extras=data[q.ref].extras.filter(e=>e.from!=='cofre:'+q.id);save('data');}
   cf.saques.splice(i,1);save('planning');render();toast('Voltou pro cofrinho.');
 };
 A.cofreOpen=()=>{const cf=cofreCfg();
@@ -1671,6 +1689,20 @@ function saldoDevedor(d){
   const r=num(d.taxa)/100;
   return r>0?r2(d.parcela*(1-Math.pow(1+r,-rest))/r):r2(rest*d.parcela);
 }
+const PICK={};
+function optSplit(o){const m=/^(.*) \((.*)\)$/.exec(o.l);return m?{t:m[1],sub:m[2]}:{t:o.l,sub:''};}
+function optGroupIc(g){return /D[ií]vida/.test(g)?'bad':/Reserva/.test(g)?'info':'ok';}
+function optList(id,ops,sel,inline){const gs=[...new Set(ops.map(o=>o.g))];
+  return gs.map(g=>`<div class="opt-g">${esc(g)}</div><div class="opt-box">`+ops.filter(o=>o.g===g).map(o=>{const x=optSplit(o);
+    return `<button class="opt${o.v===sel?' on':''}" data-a="pickSet" data-for="${id}" data-v="${esc(o.v)}"${inline?' data-inline="1"':''}><span class="opt-dot ${optGroupIc(g)}"></span><span class="opt-t"><b>${esc(x.t)}</b>${x.sub?`<small class="n">${esc(x.sub)}</small>`:''}</span><span class="opt-r"></span></button>`;}).join('')+`</div>`).join('');}
+function pickerBtn(id,ops,onC){const v=ops[0]?.v||'';PICK[id]={ops,onC};const x=optSplit(ops[0]||{l:''});
+  return `<input type="hidden" id="${id}" value="${esc(v)}"><button class="pickd" data-a="pickOpen" data-for="${id}" id="${id}-btn"><span class="opt-dot ${optGroupIc(ops[0]?.g||'')}"></span><span class="opt-t"><b>${esc(x.t)}</b>${x.sub?`<small class="n">${esc(x.sub)}</small>`:''}</span>${svg(IC.chevD||IC.down||IC.chev||'<path d="m6 9 6 6 6-6"/>',18)}</button>`;}
+A.pickOpen=d=>{const P=PICK[d.for];if(!P)return;sheet(head('Pra onde vai','Escolha o destino.')+`<div class="sh-b">${optList(d.for,P.ops,$(d.for).value,false)}</div>`);};
+A.pickSet=(d,el)=>{const inp=$(d.for);if(!inp)return;inp.value=d.v;
+  if(d.inline){document.querySelectorAll(`.opt[data-for="${d.for}"]`).forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));return;}
+  const P=PICK[d.for],o=P?.ops.find(q=>q.v===d.v),btn=$(d.for+'-btn');
+  if(o&&btn){const x=optSplit(o);btn.querySelector('.opt-t').innerHTML=`<b>${esc(x.t)}</b>${x.sub?`<small class="n">${esc(x.sub)}</small>`:''}`;btn.querySelector('.opt-dot').className='opt-dot '+optGroupIc(o.g);}
+  closeSheet();if(P?.onC&&ON[P.onC])ON[P.onC]();};
 function faltaMes(k){return Math.max(r2(-saldoOf(k)),0);}
 function destOptions(){
   const o=[];
@@ -1701,7 +1733,7 @@ function planExtra(){
     h+=`<div class="sec"><div class="sec-h"><h2>Para onde vai o extra</h2><span class="chip ${disp>0?'info':disp<0?'bad':'ok'} n">${disp>=0?`${fmt(disp)} sem destino`:`passou ${fmt(-disp)}`}</span></div>
       <div class="sf sf-p"><p class="hint" style="margin-bottom:12px">O extra fica separado do mês. Escolha pra onde vai cada parte: dívida, reserva ou cobrir o que falta num mês.</p>
       ${ops.length?`<div class="fg">
-        <select class="in" id="dst-to" data-c="dst" aria-label="Destino">${grupos.map(g=>`<optgroup label="${esc(g)}">${ops.filter(o=>o.g===g).map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</optgroup>`).join('')}</select>
+        ${pickerBtn('dst-to',ops,'dst')}
         <div style="display:flex;gap:8px"><input class="in num money" id="dst-val" data-i="dst" data-keep inputmode="decimal" placeholder="0,00" aria-label="Valor" style="flex:1;min-width:0">
           <button class="btn" data-a="dstMax">Máximo</button><button class="btn pri" data-a="dstOk">Destinar</button></div>
         <p id="dst-hint" class="hint"></p></div>`:''}
