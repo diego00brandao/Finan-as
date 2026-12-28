@@ -479,7 +479,8 @@ nav button{font-size:11px}
 .wc-kv small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-bottom:2px}
 .wc-kv b{font-size:12.5px;font-weight:700;white-space:nowrap}
 .wc-dots{display:flex;gap:6px;margin-top:18px}.wc-dots i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}.wc-dots i.on{background:#fff;border-color:#fff}
-.wdpick{display:flex;gap:6px;flex-wrap:wrap}.wdpick button{flex:1;min-width:40px;padding:9px 0;border-radius:12px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2)}.wdpick button.on{background:var(--ac);color:#fff}
+.wdpick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.wdpick button{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;height:42px;padding:0;border-radius:14px;background:var(--surf2);font-size:12.5px;font-weight:700;color:var(--tx2)}
+.hrpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px}.hrpick::-webkit-scrollbar{display:none}.hrpick button{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:99px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2);white-space:nowrap}.hrpick button.on{background:var(--ac);color:#fff}.wdpick button.on{background:var(--ac);color:#fff}
 .wc-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:-4px 0 4px}
 .wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
 .wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
@@ -2210,13 +2211,15 @@ A.sesItem=d=>{
   sheet(head(it?'Editar item':'Novo item de sessões','Quem você paga por sessão e de quantas em quantas sessões o pagamento fecha.')+`<div class="sh-b fg" data-enter="sesItemOk">
     ${F('Nome','si-nome',it?.name||'',`placeholder="Ex.: Fisioterapia" ${it?'':'data-focus'}`)}${FI('Sessões por pagamento','si-spp',it?.spp||4)}
     <div class="fd"><span>Dias da semana</span><div class="wdpick" id="si-dias">${WD.map((w,n)=>`<button type="button" class="${(it?.dias||[]).includes(n)?'on':''}" data-a="wdTog" data-n="${n}">${w}</button>`).join('')}</div></div>
-    <label class="fd"><span>Horário</span><input class="in" type="time" id="si-hora" value="${esc(it?.hora||'')}"></label>
+    <div class="fd"><span>Horário</span><input type="hidden" id="si-hora" value="${esc(it?.hora||'')}"><div class="hrpick" id="si-hrs">${['',...Array.from({length:33},(_,i)=>{const m=360+i*30;return String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');})].map(h=>`<button type="button" class="${(it?.hora||'')===h?'on':''}" data-a="hrPick" data-h="${h}">${h?h.replace(':00','h').replace(':30','h30'):'Sem horário'}</button>`).join('')}</div></div>
     <p class="hint">Com os dias marcados, o app mostra as próximas sessões no Início.</p>
     <label class="fd"><span>Mensagem de pagamento</span><textarea class="in" id="si-msg" rows="7" ${d.msg?'data-focus':''}>${esc(it?sessionMsg(it.name,it.spp,it.msg):'')}</textarea></label>
     <p class="hint">Escreva do seu jeito. Onde puser <b>{n}</b>, o app troca pelo número de sessões. Apague tudo para voltar à mensagem padrão.</p></div>`
-    +acts('sesItemOk',it?'Salvar':'Adicionar')+(it?`<div class="sh-more">${lnk('sesItemDel',IC.trash,'Excluir item e histórico','','dng')}</div>`:''));
+    +acts('sesItemOk',it?'Salvar':'Adicionar')+(it?`<div class="sh-more">${lnk('sesItemDel',IC.trash,'Excluir item e histórico','','dng')}</div>`:''));;
+  setTimeout(()=>{const w=$('si-hrs'),o=w?.querySelector('.on');if(w&&o)w.scrollLeft=o.offsetLeft-w.clientWidth/2+o.offsetWidth/2;},30);
 };
 A.wdTog=(d,el)=>{el.classList.toggle('on');};
+A.hrPick=(d,el)=>{$('si-hora').value=d.h;document.querySelectorAll('#si-hrs button').forEach(b=>b.classList.toggle('on',b===el));};
 A.sesItemOk=()=>{
   const name=val('si-nome'),spp=pint(val('si-spp'));
   if(!name){toast('Dê um nome ao item.','err');return;}
