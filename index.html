@@ -482,6 +482,11 @@ nav button{font-size:11px}
 .wdpick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.wdpick button{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;height:42px;padding:0;border-radius:14px;background:var(--surf2);font-size:12.5px;font-weight:700;color:var(--tx2)}
 .hrpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px}.hrpick::-webkit-scrollbar{display:none}.hrpick button{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:99px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2);white-space:nowrap}.hrpick button.on{background:var(--ac);color:#fff}.wdpick button.on{background:var(--ac);color:#fff}
 .wc-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:-4px 0 4px}
+.wroll .wadd{background:transparent;border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;gap:10px;color:var(--tx2);font-weight:700}
+.wadd-p{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--surf2);color:var(--ac)}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{aspect-ratio:1;border-radius:16px;border:3px solid transparent}
+.sw.on{border-color:var(--tx);box-shadow:0 0 0 3px var(--bg)}
 .wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
 .wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
 .wdots span.on{width:18px;background:var(--ac)}
@@ -765,6 +770,7 @@ function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
 function nPlanning(raw){const o=raw&&typeof raw==='object'?raw:{};const cf=o.cofre&&typeof o.cofre==='object'?o.cofre:{};return{
   reserva:r2(o.reserva),
+  cores:(o.cores&&typeof o.cores==='object')?Object.fromEntries(Object.entries(o.cores).filter(([k,v])=>Number.isInteger(v)&&v>=0&&v<40)):{},
   cofre:{pct:Math.min(Math.max(parseInt(cf.pct,10)||50,0),100),base:r2(cf.base),saques:(Array.isArray(cf.saques)?cf.saques:[]).filter(q=>q&&typeof q.k==='string'&&num(q.value)>0).map(q=>({id:String(q.id||genId()),k:q.k,value:r2(q.value),tipo:String(q.tipo||'livre'),ref:String(q.ref||''),name:String(q.name||''),parc:parseInt(q.parc,10)||0}))},
   metas:(Array.isArray(o.metas)?o.metas:[]).map((m,i)=>({id:String(m?.id||('m'+i+'_'+String(m?.name??''))),name:String(m?.name??'Meta'),target:r2(m?.target),current:r2(m?.current),mensal:r2(m?.mensal)})),
   dividas:(Array.isArray(o.dividas)?o.dividas:[]).map((d,i)=>{const p=Math.max(0,parseInt(d?.parcelas,10)||0);return{
@@ -1585,7 +1591,7 @@ V.cartoes=()=>{
     const face=(c,front)=>{
       const L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total,prox=det.meses[0];
       const pct=L>0?Math.round(uso/L*100):0;
-      return `<button class="wcard ${front?'front':''}" style="background:${cardColor(c)}" data-a="cardPick" data-card="${esc(c)}" aria-label="Cartão ${esc(c)}">
+      return `<button class="wcard ${front?'front':''}" style="background:${colorOf('card',c,cards.list.indexOf(c))}" data-a="cardPick" data-card="${esc(c)}" aria-label="Cartão ${esc(c)}">
         <span class="wc-top"><b>${esc(c.toLowerCase())}</b>${L>0?`<span class="wc-pill">${pct}% usado</span>`:''}</span>
         ${front?`<span class="wc-l">${prox?`Fatura de ${esc(prox.k.split(' ')[0].toLowerCase())}`:'Sem fatura em aberto'}</span>
         <span class="wc-v n">${fmt(prox?prox.v:0)}</span>
@@ -1596,9 +1602,9 @@ V.cartoes=()=>{
     const c=cardSel,L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total;
     const pct=L>0?Math.min(uso/L*100,100):0,disp=r2(L-uso);
     const k=L>0&&uso>L?'bad':pct>=80?'war':'ok';
-    h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}</div>
+    h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}${addCard('cardOpen','Novo cartão')}</div>
       <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
-      <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>
+      <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="colorOpen" data-kind="card" data-key="${esc(c)}" data-name="${esc(c)}">Cor</button></div>
     ${cardOpen?cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas mês a mês.</p>`}`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
@@ -1632,7 +1638,7 @@ function initRoll(id='wroll',getSel=()=>cardSel,setSel=v=>{cardSel=v;}){const el
   if(sel)el.scrollLeft=sel.offsetLeft-(el.clientWidth-sel.offsetWidth)/2;
   rollFx(el);let raf=0,t=0;
   el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;rollFx(el);});
-    clearTimeout(t);t=setTimeout(()=>{const n=rollNear(el);if(n&&n.dataset.card!==getSel()){setSel(n.dataset.card);const y=scrollY;render();window.scrollTo(0,y);}},160);},{passive:true});
+    clearTimeout(t);t=setTimeout(()=>{const n=rollNear(el);if(n&&n.dataset.card!=='__add'&&n.dataset.card!==getSel()){setSel(n.dataset.card);const y=scrollY;render();window.scrollTo(0,y);}},160);},{passive:true});
   el.addEventListener('wheel',e=>{const dl=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(!dl)return;e.preventDefault();
     const cs=[...el.querySelectorAll('.wcard')],i=cs.indexOf(rollNear(el)),j=Math.max(0,Math.min(cs.length-1,i+(dl>0?1:-1)));
     if(el._wl&&Date.now()-el._wl<350)return;el._wl=Date.now();const c=cs[j];el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});},{passive:false});
@@ -1659,6 +1665,16 @@ function cardChart(c){
 }
 A.ccPick=(d,el)=>{document.querySelectorAll('#cchart .cc-col').forEach(b=>b.classList.toggle('on',b===el));
   const big=$('cc-big'),sub=$('cc-sub');if(big){big.textContent=fmt(num(d.v));big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop');}if(sub)sub.textContent=`fatura de ${longK(d.k).toLowerCase()}`;applyBlur();};
+const PAL=[['#2D6BFF','#1A3FB0'],['#11C76F','#0A8F4E'],['#FF6A3D','#E8412A'],['#9A2BE0','#6A0DAD'],['#FF8A00','#E5486A'],['#00B3C7','#00788A'],['#E5397A','#A3164E'],['#3C3C44','#1B1B1F'],['#F2B705','#C98A00'],['#4C5BD4','#2B2F8F'],['#2FA36B','#1D6B45'],['#8A5A44','#5A3826']];
+const palG=i=>`linear-gradient(135deg,${PAL[i][0]},${PAL[i][1]})`;
+function colorOf(kind,key,idx){const v=planning?.cores?.[kind+':'+key];if(Number.isInteger(v)&&PAL[v])return palG(v);
+  if(kind==='card'){const n=key.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(/btg|picpay|infinit|shopee|nubank|inter|c6|itau|mercado|santander|caixa|bradesco/.test(n))return cardColor(key);}
+  return palG(((idx||0)%PAL.length+PAL.length)%PAL.length);}
+A.colorOpen=d=>{const cur=planning.cores?.[d.kind+':'+d.key];
+  sheet(head('Escolher cor',esc(d.name||''))+`<div class="sh-b"><div class="swatches">${PAL.map((c,i)=>`<button class="sw${cur===i?' on':''}" style="background:${palG(i)}" data-a="colorSet" data-kind="${esc(d.kind)}" data-key="${esc(d.key)}" data-i="${i}" aria-label="Cor ${i+1}"></button>`).join('')}</div>
+    ${Number.isInteger(cur)?`<button class="btn sm" data-a="colorSet" data-kind="${esc(d.kind)}" data-key="${esc(d.key)}" data-i="-1" style="margin-top:14px">Voltar à cor padrão</button>`:''}</div>`);};
+A.colorSet=d=>{planning.cores=planning.cores||{};const k=d.kind+':'+d.key,i=+d.i;if(i<0)delete planning.cores[k];else planning.cores[k]=i;save('planning');closeSheet();const y=scrollY;render();window.scrollTo(0,y);toast('Cor salva.');};
+const addCard=(a,label)=>`<button class="wcard wadd" data-a="${a}" data-card="__add" aria-label="${label}"><span class="wadd-p">${svg(IC.plus,26)}</span><span>${label}</span></button>`;
 function cardColor(c){
   const n=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const M=[['btg','#0B1F45','#22468F'],['picpay','#11C76F','#0A8F4E'],['infinit','#1B1B1F','#3C3C44'],['shopee','#FF6A3D','#E8412A'],['nubank','#9A2BE0','#6A0DAD'],['inter','#FF8A00','#E5486A'],['c6','#2A2A2E','#111114'],['itau','#FF7A00','#E05A00'],['mercado','#2D7FF9','#1450B8'],['santander','#EC1C24','#B3121A'],['caixa','#1C5DB0','#0E3D7A'],['bradesco','#CC092F','#8A061F']];
@@ -1896,19 +1912,19 @@ function planDividas(){
   const saldo=r2(at.reduce((s,d)=>s+saldoDevedor(d),0)),mensal=r2(at.reduce((s,d)=>s+d.parcela,0)),nominal=r2(at.reduce((s,d)=>s+d.parcela*(d.parcelas-d.pagas),0));
   const topo=planning.dividas.length?`<div class="sf tot" style="margin-top:16px"><span>Total em dívidas hoje</span><b class="n">${fmt(saldo)}</b>
     <div class="two"><div><span>Parcelas por mês</span><b class="n">${fmt(mensal)}</b></div><div><span>Pagando até o fim</span><b class="n">${fmt(nominal)}</b></div></div></div>`:'';
-  let h=topo+histBar()+`<div class="sec"><div class="sec-h"><h2>Dívidas</h2><button class="btn pri sm" data-a="divOpen">Nova dívida</button></div>`;
-  if(!planning.dividas.length)return h+`<div class="sf"><div class="empty"><b>Nenhuma dívida cadastrada</b>Com a taxa de juros preenchida, o app mostra o saldo devedor real e simula a antecipação de parcelas.</div></div></div>`;
+  let h=topo+histBar()+`<div class="sec"><div class="sec-h"><h2>Dívidas</h2></div>`;
+  if(!planning.dividas.length)return h+`<div class="sf"><div class="empty"><b>Nenhuma dívida cadastrada</b>Com a taxa de juros preenchida, o app mostra o saldo devedor real e simula a antecipação de parcelas.<br><button class="btn pri sm" data-a="divOpen" style="margin-top:12px">Nova dívida</button></div></div></div>`;
   const ids=planning.dividas.map((d,i)=>d.id||('i'+i));
   if(!ids.includes(divSel))divSel=ids[0];
   const faces=planning.dividas.map((d,i)=>{const rest=Math.max(d.parcelas-d.pagas,0),pct=d.parcelas?d.pagas/d.parcelas*100:0;
-    return `<button class="wcard" style="background:${cardColor(d.name)}" data-a="rollPick" data-roll="droll" data-card="${esc(ids[i])}" aria-label="Dívida ${esc(d.name)}">
+    return `<button class="wcard" style="background:${colorOf('div',ids[i],i)}" data-a="rollPick" data-roll="droll" data-card="${esc(ids[i])}" aria-label="Dívida ${esc(d.name)}">
       <span class="wc-top"><b style="font-size:20px">${esc(d.name)}</b><span class="wc-pill">${rest?`${d.pagas} de ${d.parcelas}`:'Quitada'}</span></span>
       <span class="wc-l">Saldo devedor</span><span class="wc-v n">${fmt(saldoDevedor(d))}</span>
       <span class="wc-bar"><i style="width:${pct}%"></i></span>
       <span class="wc-kv"><span><small>Parcela</small><b class="n">${fmt(d.parcela)}</b></span><span><small>Faltam</small><b class="n">${rest}</b></span><span><small>Termina</small><b class="n">${rest?esc(short(shift(nowKey(),rest-1))):'—'}</b></span></span></button>`;}).join('');
   const i=ids.indexOf(divSel),d=planning.dividas[i],rest=Math.max(d.parcelas-d.pagas,0);
-  h+=`<div class="wroll" id="droll">${faces}</div><div class="wdots">${ids.map(x=>`<span class="${x===divSel?'on':''}"></span>`).join('')}</div>
-    <div class="wc-acts">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button></div>
+  h+=`<div class="wroll" id="droll">${faces}${addCard('divOpen','Nova dívida')}</div><div class="wdots">${ids.map(x=>`<span class="${x===divSel?'on':''}"></span>`).join('')}</div>
+    <div class="wc-acts">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button><button class="btn sm" data-a="colorOpen" data-kind="div" data-key="${esc(divSel)}" data-name="${esc(d.name)}">Cor</button></div>
     <p class="hint" style="text-align:center;margin:10px 8px 0">${rest?`Pagando uma por mês, termina em ${longK(shift(nowKey(),rest-1)).toLowerCase()}. No fim terá pago <span class="n">${fmt(r2(d.parcela*rest))}</span>`:'Nada mais a pagar'}${d.taxa>0?`. Juros de ${String(d.taxa).replace('.',',')}% ao mês`:''}.</p></div>`;
   return h;
 }
@@ -2165,11 +2181,12 @@ function sesPag(){
   if(!sessionItems.length)return `<div class="sec"><div class="sf"><div class="empty"><b>Nenhum item ainda</b>Cadastre quem você paga por sessão (terapia, aulas) e de quantas em quantas sessões o pagamento fecha.<br><button class="btn pri sm" data-a="sesItem" style="margin-top:12px">Novo item</button></div></div></div>`;
   if(!sessionItems.some(x=>x.id===sesSel))sesSel=(sessionItems.find(sesDue)||sessionItems[0]).id;
   const faces=sessionItems.map(it=>{const n=(sessions[it.id]||[]).length,ult=(it.pays||[]).slice(-1)[0],due=n>=it.spp;
-    return `<button class="wcard" style="background:${cardColor(it.name)}" data-a="rollPick" data-roll="sroll" data-card="${esc(it.id)}" aria-label="${esc(it.name)}">
+    return `<button class="wcard" style="background:${colorOf('ses',it.id,sessionItems.indexOf(it))}" data-a="rollPick" data-roll="sroll" data-card="${esc(it.id)}" aria-label="${esc(it.name)}">
       <span class="wc-top"><b style="font-size:19px">${esc(it.name)}</b><span class="wc-pill">${due?'Hora de pagar':`${Math.min(n,it.spp)} de ${it.spp}`}</span></span>
       <span class="wc-dots">${Array.from({length:it.spp},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>
       <span class="wc-l">Último pagamento</span><span class="wc-v n" style="font-size:24px">${ult?fmtDate(ult.date):'Nenhum ainda'}</span></button>`;}).join('');
-  return `<div class="sec"><div class="wroll" id="sroll">${faces}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+(sesOpen?'':`<p class="hint" style="text-align:center">Toque no card para registrar sessão ou ver o histórico.</p>`)+sessionItems.filter(x=>sesOpen&&x.id===sesSel).map(it=>{
+  const si=sessionItems.find(x=>x.id===sesSel);
+  return `<div class="sec"><div class="wroll" id="sroll">${faces}${addCard('sesItem','Novo item')}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+`<div class="wc-acts"><button class="btn sm" data-a="rollPick" data-roll="sroll" data-card="${esc(sesSel)}">${sesOpen?'Fechar':'Registrar sessão'}</button><button class="btn sm" data-a="sesItem" data-id="${esc(sesSel)}">Editar</button><button class="btn sm" data-a="colorOpen" data-kind="ses" data-key="${esc(sesSel)}" data-name="${esc(si.name)}">Cor</button></div>`+sessionItems.filter(x=>sesOpen&&x.id===sesSel).map(it=>{
     const id=esc(it.id),spp=it.spp,all=sessions[it.id]||[],n=all.length,due=n>=spp,extra=Math.max(n-spp,0);
     const pays=it.pays||[],ult=pays[pays.length-1];
     const rows=all.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<div class="log-r"><b>${fmtDate(s.date)}</b><span>${i+1}ª deste ciclo${i+1===spp?', fecha o pagamento':''}</span>
@@ -2194,7 +2211,7 @@ AFTER.sessoes=()=>initRoll('sroll',()=>sesSel,v=>{sesSel=v;sesOpen=false;});
 V.sessoes=()=>{
   const tn=tabNames();
   return `<div class="sec-h" style="margin-bottom:0"><div><h1>Sessões</h1><p class="lead">Pagamentos por sessão e agenda</p></div>
-      ${sesTab==='pag'&&sessionItems.length?'<button class="btn pri sm" data-a="sesItem">Novo item</button>':''}</div>
+</div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:16px"><div class="seg wrap" style="flex:1;min-width:0">
       <button class="${sesTab==='pag'?'on':''}" data-a="sesTab" data-v="pag">${esc(tn.pag)}</button><button class="${sesTab==='est'?'on':''}" data-a="sesTab" data-v="est">${esc(tn.est)}</button></div>
       <button class="ib" data-a="sesRename" aria-label="Renomear a aba aberta" title="Renomear a aba aberta">${svg(IC.edit,17)}</button></div>`
