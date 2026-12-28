@@ -469,6 +469,12 @@ nav button{font-size:11px}
 
 /* carteira de cartões */
 .wallet{display:flex;flex-direction:column;margin-top:4px}
+.wroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 12% 12px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch;perspective:900px}
+.wroll::-webkit-scrollbar{display:none}
+.wroll .wcard{flex:0 0 76%;scroll-snap-align:center;margin-bottom:0;transition:transform .12s ease-out,opacity .12s ease-out;will-change:transform}
+.wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
+.wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
+.wdots span.on{width:18px;background:var(--ac)}
 .wcard{display:flex;flex-direction:column;justify-content:flex-start;width:100%;border-radius:26px;padding:18px 22px;color:#fff;text-align:left;
   min-height:74px;margin-bottom:-26px;box-shadow:0 10px 26px rgba(0,0,0,.28);position:relative;transition:transform .15s}
 .wcard:active{transform:scale(.99)}
@@ -1495,8 +1501,8 @@ V.cartoes=()=>{
     const c=cardSel,L=num(cards.limits[c]),det=cardUsageDetail(c),uso=det.total;
     const pct=L>0?Math.min(uso/L*100,100):0,disp=r2(L-uso);
     const k=L>0&&uso>L?'bad':pct>=80?'war':'ok';
-    h+=`<div class="wallet">${cards.list.filter(x=>x!==c).map(x=>face(x,false)).join('')}${face(c,true)}</div>
-      <p class="hint" style="text-align:center;margin:10px 0 14px">Toque num cartão para trocar.</p>
+    h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}</div>
+      <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
       <div class="sf sf-p">
       <div class="tl-h"><b>Limite</b>${L>0?`<span class="chip ${k}">${Math.round(uso/L*100)}% usado</span>`:''}</div>
       ${L>0?`<div class="bar" style="margin-bottom:14px"><i style="width:${pct}%;background:var(--${k})"></i></div>
@@ -1528,9 +1534,24 @@ V.cartoes=()=>{
     </div><div id="sim-out" style="margin-top:14px"></div></div></div>`;
   return h;
 };
-AFTER.cartoes=()=>ON.sim();
+AFTER.cartoes=()=>{ON.sim();initRoll();};
+function rollFx(el){const mid=el.scrollLeft+el.clientWidth/2;
+  el.querySelectorAll('.wcard').forEach(c=>{const d=Math.max(-1.6,Math.min(1.6,(c.offsetLeft+c.offsetWidth/2-mid)/c.offsetWidth));const a=Math.abs(d);
+    c.style.transform=`perspective(900px) rotateY(${-d*18}deg) scale(${1-a*.12})`;c.style.opacity=String(1-a*.35);});}
+function rollNear(el){const mid=el.scrollLeft+el.clientWidth/2;let best=null,bd=1e9;
+  el.querySelectorAll('.wcard').forEach(c=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c;}});return best;}
+function initRoll(){const el=$('wroll');if(!el)return;
+  const sel=[...el.querySelectorAll('.wcard')].find(c=>c.dataset.card===cardSel);
+  if(sel)el.scrollLeft=sel.offsetLeft-(el.clientWidth-sel.offsetWidth)/2;
+  rollFx(el);let raf=0,t=0;
+  el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;rollFx(el);});
+    clearTimeout(t);t=setTimeout(()=>{const n=rollNear(el);if(n&&n.dataset.card!==cardSel){cardSel=n.dataset.card;const y=scrollY;render();window.scrollTo(0,y);}},160);},{passive:true});
+  el.addEventListener('wheel',e=>{const dl=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(!dl)return;e.preventDefault();
+    const cs=[...el.querySelectorAll('.wcard')],i=cs.indexOf(rollNear(el)),j=Math.max(0,Math.min(cs.length-1,i+(dl>0?1:-1)));
+    if(el._wl&&Date.now()-el._wl<350)return;el._wl=Date.now();const c=cs[j];el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});},{passive:false});
+}
 A.cardTab=d=>{cardTab=d.v;render(true);};
-A.cardPick=d=>{cardSel=d.card;render();};
+A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;render();};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
 function cardChart(c){
   const ks=keys().filter(k=>cmpKey(k,nowKey())>=0).slice(0,12);if(!ks.length)return '';
