@@ -1156,16 +1156,16 @@ A.chartSel=(d,el)=>{chartSel=d.k;document.querySelectorAll('#ch-wrap .sm-col').f
   $('sm-r').textContent=fmt(num(d.r));$('sm-d').textContent=fmt(num(d.d));const sl=$('sm-l');sl.textContent=fmt(l);sl.className='n '+(l<0?'bad':'ok');applyBlur();};
 A.chartFilter=d=>{chartFilter=d.f;render();};
 function agendaHTML(){
-  const hoje=todayISO();let evs=(sessions.estetica||[]).filter(e=>!e.done&&e.date>=hoje).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  const hoje=todayISO();const lim=(()=>{const d=new Date();d.setDate(d.getDate()+15);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;})();let evs=(sessions.estetica||[]).filter(e=>!e.done&&e.date>=hoje&&e.date<=lim).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   const due=sessionItems.filter(sesDue);
   const rec=[];const now=new Date();
-  for(let k=0;k<8;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  for(let k=0;k<=15;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     sessionItems.forEach(it=>{if((it.dias||[]).includes(d.getDay())){if(k===0&&it.hora){const [hh,mm]=it.hora.split(':').map(Number);if(now.getHours()*60+now.getMinutes()>hh*60+mm+60)return;}rec.push({date:iso,time:it.hora,desc:it.name,rec:true});}});}
-  evs.push(...rec);evs.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));evs.splice(6);
+  evs.push(...rec);evs.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   if(!evs.length&&!due.length)return '';
   const dd=e=>Math.round((new Date(e.date+'T12:00')-new Date(hoje+'T12:00'))/864e5);
   const quando=n=>n===0?'Hoje':n===1?'Amanhã':`Em ${n} dias`;
-  return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Próximos compromissos</h2><button class="btn sm" data-a="go" data-t="sessoes">Ver tudo</button></div><div class="sf ag-list">`
+  return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Próximos 15 dias</h2><button class="btn sm" data-a="go" data-t="sessoes">Ver tudo</button></div><div class="sf ag-list">`
     +due.map(it=>`<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-ic war">${svg(IC.clock,17)}</span><span class="ag-t"><b>${esc(it.name)}</b><small>${it.spp} sessões feitas · hora de pagar</small></span><span class="chip war">Pagar</span></button>`).join('')
     +evs.map(e=>{const n=dd(e),d=new Date(e.date+'T12:00');return `<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-date${n<=1?' soon':''}"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${esc(MONTHS[d.getMonth()].slice(0,3).toLowerCase())}</small></span><span class="ag-t"><b>${esc(e.desc)}</b><small>${esc(estWhen(e))}</small></span><span class="chip ${n<=1?'info':''}">${quando(n)}</span></button>`;}).join('')
     +`</div></div>`;
