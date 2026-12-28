@@ -479,6 +479,9 @@ nav button{font-size:11px}
 .wc-l{margin-top:auto;font-size:13.5px;font-weight:600;opacity:.85}
 .wc-v{font-family:var(--fd);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
 .row.cur{background:var(--ac-soft)}
+.lastpay{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:9px 12px;border-radius:14px;background:var(--surf2);font-size:13px;color:var(--tx2)}
+.lastpay b{color:var(--tx);font-weight:700}
+.payhist{margin:-4px 0 12px}.payhist summary{padding:4px 2px 8px;font-size:13px}
 .cofre-hero{margin-top:16px;padding:20px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--ok) 22%,var(--surf)),var(--surf));border:1px solid var(--line)}
 .cofre-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--tx2);font-weight:600}
 .cofre-top .ib{width:34px;height:34px}
@@ -1927,10 +1930,12 @@ function sesPag(){
       <div class="tl-h"><b>${esc(it.name)}</b><span style="display:flex;align-items:center;gap:4px">
         <span class="chip ${due?'bad':'info'}">${due?'Hora de pagar':`${n} de ${spp}`}</span>
         <button class="ib sm" data-a="sesItem" data-id="${id}" aria-label="Editar ${esc(it.name)}">${svg(IC.edit,16)}</button></span></div>
+      <div class="lastpay">${svg(IC.clock,15)}<span>${ult?`Último pagamento <b>${fmtDate(ult.date)}</b> · ${pl(ult.n,'sessão','sessões')}`:'Nenhum pagamento registrado'}</span></div>
+      ${pays.length>1?`<details class="payhist"><summary>Ver todos os pagamentos (${pays.length})</summary>${pays.slice().reverse().map(p=>`<div class="log-r"><b>${fmtDate(p.date)}</b><span>${pl(p.n,'sessão','sessões')}</span></div>`).join('')}</details>`:''}
       <div class="dots">${Array.from({length:spp},(_,i)=>`<span class="dot ${i<n?'on':''} ${i===spp-1?'pay':''}">${i+1}</span>`).join('')}${extra?`<span class="chip">+${extra} do próximo ciclo</span>`:''}</div>
       ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp,it.msg))}</div>
         <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn sm" data-a="sesItem" data-id="${id}" data-msg="1">Editar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
-      :`<p class="hint" style="margin-top:12px">Faltam ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.${pays.length?` ${pl(pays.length,'pagamento registrado','pagamentos registrados')}, o último em ${fmtDate(ult.date)}.`:''}</p>`}
+      :`<p class="hint" style="margin-top:12px">${spp-n===1?'Falta':'Faltam'} ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.</p>`}
       <div style="display:flex;gap:8px;margin-top:14px">
         <input type="date" class="in" id="dt-${id}" value="${todayISO()}" aria-label="Data da sessão" style="flex:1;min-width:0">
         <button class="btn pri" data-a="sesAdd" data-id="${id}">Registrar sessão</button></div>
