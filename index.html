@@ -489,7 +489,7 @@ nav button{font-size:11px}
 .cofre-hero.res{--hc:var(--ac)}
 .cofre-hero::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(color-mix(in srgb,var(--hc) 30%,transparent) 1px,transparent 1.4px);background-size:14px 14px;-webkit-mask-image:linear-gradient(200deg,#000 0%,transparent 55%);mask-image:linear-gradient(200deg,#000 0%,transparent 55%);opacity:.7}
 .cofre-hero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;z-index:-1;border:1px solid color-mix(in srgb,var(--hc) 30%,transparent);box-shadow:0 0 0 22px color-mix(in srgb,var(--hc) 6%,transparent),0 0 0 46px color-mix(in srgb,var(--hc) 4%,transparent)}
-.hero-ic{position:absolute;right:20px;bottom:86px;width:54px;height:54px;color:color-mix(in srgb,var(--hc) 55%,transparent);opacity:.55;z-index:-1}
+.hero-ic{position:absolute;right:22px;top:64px;width:54px;height:54px;color:color-mix(in srgb,var(--hc) 55%,transparent);opacity:.55;z-index:-1}
 .hero-ic svg{width:100%;height:100%}
 .hero-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--hc) 14%,var(--surf2));overflow:hidden;margin:14px 0 2px}
 .hero-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 60%,#fff),var(--hc))}
@@ -497,6 +497,7 @@ nav button{font-size:11px}
 .cofre-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--tx2);font-weight:600}
 .cofre-top .ib{width:34px;height:34px}
 .cofre-big{display:block;font-size:36px;font-weight:800;letter-spacing:-.02em;margin:2px 0 10px}
+.cofre-saq{margin-top:14px;display:inline-flex;align-items:center;gap:6px}
 .cofre-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .cofre-kv span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}
 .cofre-kv b{font-size:14px}
@@ -687,7 +688,7 @@ function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
 function nPlanning(raw){const o=raw&&typeof raw==='object'?raw:{};const cf=o.cofre&&typeof o.cofre==='object'?o.cofre:{};return{
   reserva:r2(o.reserva),
-  cofre:{pct:Math.min(Math.max(parseInt(cf.pct,10)||50,0),100),base:r2(cf.base)},
+  cofre:{pct:Math.min(Math.max(parseInt(cf.pct,10)||50,0),100),base:r2(cf.base),saques:(Array.isArray(cf.saques)?cf.saques:[]).filter(q=>q&&typeof q.k==='string'&&num(q.value)>0).map(q=>({id:String(q.id||genId()),k:q.k,value:r2(q.value),tipo:String(q.tipo||'livre'),ref:String(q.ref||''),name:String(q.name||''),parc:parseInt(q.parc,10)||0}))},
   metas:(Array.isArray(o.metas)?o.metas:[]).map((m,i)=>({id:String(m?.id||('m'+i+'_'+String(m?.name??''))),name:String(m?.name??'Meta'),target:r2(m?.target),current:r2(m?.current),mensal:r2(m?.mensal)})),
   dividas:(Array.isArray(o.dividas)?o.dividas:[]).map((d,i)=>{const p=Math.max(0,parseInt(d?.parcelas,10)||0);return{
     id:String(d?.id||('d'+i+'_'+String(d?.name??''))),name:String(d?.name??'Dívida'),total:r2(d?.total),parcela:r2(d?.parcela),parcelas:p,
@@ -1116,12 +1117,12 @@ function cycleHTML(c){
   </div>`;
 }
 V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2]].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+cycleHTML(mesCiclo==='cofre'?'d2':mesCiclo);
-function cofreCfg(){return planning.cofre||(planning.cofre={pct:50,base:0});}
+function cofreCfg(){const c=planning.cofre||(planning.cofre={pct:50,base:0,saques:[]});if(!Array.isArray(c.saques))c.saques=[];return c;}
 function cofreRows(){
   const cf=cofreCfg();let acc=r2(cf.base);
   return keys().filter(k=>cmpKey(k,nowKey())>=0).map(k=>{
-    const t=totals(k),s=t.bruto,g=t.cofre;acc=r2(acc+g);
-    return {k,s,g,livre:s>0?r2(s-g):0,acc};});
+    const t=totals(k),s=t.bruto,g=t.cofre,saq=r2(cf.saques.filter(q=>q.k===k).reduce((a,q)=>a+q.value,0));acc=r2(acc+g-saq);
+    return {k,s,g,saq,livre:s>0?r2(s-g):0,acc};});
 }
 function cofreMes(){
   const r=cofreRows().find(x=>x.k===cur);
@@ -1138,22 +1139,61 @@ function cofreHTML(){
     <span class="hero-ic">${svg(IC.piggy)}</span>
     <b class="n cofre-big">${fmt(r.acc)}</b>
     <span class="chip ${r.g>0?'ok':''} n">${r.g>0?`+ ${fmt(r.g)} em ${mes}`:`nada entra em ${mes}`}</span>
+    <button class="btn sm cofre-saq" data-a="cofreSaq">${svg(IC.minus,15)} Tirar do cofrinho</button>
     <div class="cofre-kv"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div>
   </div>`;
+  const sq=cf.saques.filter(q=>q.k===cur);
+  if(sq.length)h+=`<div class="sec-h" style="margin-top:22px"><h2>Saiu do cofrinho em ${mes}</h2></div><div class="sf">`+sq.map(q=>`<div class="alloc2" style="padding:12px 15px"><span class="a2-n"><b>${esc(q.name||'Uso livre')}</b><small>${q.tipo==='divida'?'Dívida':q.tipo==='reserva'?'Reserva':'Uso livre'}${q.parc?` · ${pl(q.parc,'parcela','parcelas')}`:''}</small></span><b class="n a2-v bad">− ${fmt(q.value)}</b><button class="ib sm" data-a="cofreSaqDel" data-id="${esc(q.id)}" aria-label="Desfazer">${svg(IC.trash,15)}</button></div>`).join('')+`</div>`;
   h+=`<div class="sec-h" style="margin-top:22px"><h2>Mês a mês</h2><span class="hint">${cf.pct}% da sobra</span></div><div class="sf">`+rows.map(x=>`<button class="cofre-row${x.k===cur?' cur':''}" data-a="cofreMes" data-k="${esc(x.k)}">
     <span class="cr-m">${esc(short(x.k))}</span>
     <span class="cr-bar"><i style="width:${x.g>0?Math.max(x.g/mx*100,4):0}%"></i></span>
-    <span class="n cr-g ${x.g>0?'ok':''}">${x.g>0?'+'+fmt(x.g):'—'}</span>
+    <span class="n cr-g ${x.g>0?'ok':''}">${x.g>0?'+'+fmt(x.g):'—'}${x.saq?`<small class="bad" style="display:block">−${fmt(x.saq)}</small>`:''}</span>
     <span class="n cr-t">${fmt(x.acc)}</span></button>`).join('')+`</div>`;
   return h;
 }
 A.cofreMes=d=>{cur=d.k;render(true);};
+function cofreDisp(){const rows=cofreRows(),i=rows.findIndex(x=>x.k===cur);if(i<0)return 0;return Math.max(Math.min(...rows.slice(i).map(x=>x.acc)),0);}
+A.cofreSaq=()=>{
+  const disp=cofreDisp();if(disp<=0){toast('Não tem dinheiro no cofrinho neste mês.','err');return;}
+  const ops=[];
+  reservas.forEach(r=>{const f=Math.max(r2(r.value*r.months-r.saved),0);if(f>0)ops.push({g:'Reservas',v:`reserva:${r.id}`,l:`${r.name} (faltam ${fmt(f)})`});});
+  planning.dividas.forEach(d=>{if(d.parcelas-d.pagas>0)ops.push({g:'Dívidas',v:`divida:${d.id}`,l:`${d.name} (saldo ${fmt(saldoDevedor(d))})`});});
+  ops.push({g:'Outro',v:'livre:',l:'Uso livre (emergência, gasto)'});
+  const gs=[...new Set(ops.map(o=>o.g))];
+  sheet(head('Tirar do cofrinho',`Disponível em ${longK(cur).toLowerCase()}: ${fmt(disp)}.`)+`<div class="sh-b fg" data-enter="cofreSaqOk">
+    <label class="fd"><span>Pra onde vai</span><select class="in" id="sq-to">${gs.map(g=>`<optgroup label="${esc(g)}">${ops.filter(o=>o.g===g).map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    ${FM('Valor','sq-val','')}
+    <button class="btn sm" data-a="cofreSaqMax" style="justify-self:start">Usar tudo (${fmt(disp)})</button></div>`+acts('cofreSaqOk','Tirar'));
+};
+A.cofreSaqMax=()=>{$('sq-val').value=mv(cofreDisp());};
+A.cofreSaqOk=()=>{
+  const cf=cofreCfg(),disp=cofreDisp(),raw=$('sq-to')?.value||'livre:',ix=raw.indexOf(':'),tipo=raw.slice(0,ix),ref=raw.slice(ix+1);
+  let v=r2(pm(val('sq-val'))||0);
+  if(v<=0){toast('Informe o valor.','err');return;}
+  if(v>disp+.005){toast(`Só tem ${fmt(disp)} disponível.`,'err');return;}
+  const q={id:genId(),k:cur,value:v,tipo,ref,name:'',parc:0};
+  if(tipo==='reserva'){const x=reservas.find(r=>r.id===ref);if(!x)return;const f=Math.max(r2(x.value*x.months-x.saved),0);q.value=Math.min(v,f);x.saved=r2(x.saved+q.value);q.name=x.name;save('reservas');}
+  else if(tipo==='divida'){const x=planning.dividas.find(d=>d.id===ref);if(!x)return;
+    const k=parcelasQuitadas(x,v);if(!k){toast(`Esse valor não cobre uma parcela de ${x.name}.`,'err');return;}
+    const r=num(x.taxa)/100,pv=r2(r>0?x.parcela*(1-Math.pow(1+r,-k))/r:x.parcela*k);
+    q.value=Math.min(pv,v);x.pagas=Math.min(x.pagas+k,x.parcelas);q.parc=k;q.name=x.name;}
+  else q.name='Uso livre';
+  cf.saques.push(q);save('planning');closeSheet();render();
+  toast(`${fmt(q.value)} saíram do cofrinho${q.tipo==='livre'?'':` para ${q.name}`}.`);
+};
+A.cofreSaqDel=async d=>{
+  const cf=cofreCfg(),i=cf.saques.findIndex(q=>q.id===d.id);if(i<0)return;const q=cf.saques[i];
+  if(!await ask({title:'Desfazer?',text:`${fmt(q.value)} voltam pro cofrinho.`,ok:'Desfazer'}))return;
+  if(q.tipo==='reserva'){const x=reservas.find(r=>r.id===q.ref);if(x){x.saved=Math.max(r2(x.saved-q.value),0);save('reservas');}}
+  if(q.tipo==='divida'){const x=planning.dividas.find(z=>z.id===q.ref);if(x)x.pagas=Math.max(x.pagas-q.parc,0);}
+  cf.saques.splice(i,1);save('planning');render();toast('Voltou pro cofrinho.');
+};
 A.cofreOpen=()=>{const cf=cofreCfg();
   sheet(head('Cofrinho','Quanto você já tem guardado hoje e quanto de cada sobra vai pro cofrinho.')+`<div class="sh-b fg c2" data-enter="cofreOk">
     ${FM('Já guardado hoje','cf-base',cf.base)}${FI('% da sobra','cf-pct',cf.pct)}</div>`+acts('cofreOk','Salvar'));};
-A.cofreOk=()=>{const b=pm(val('cf-base')),p=pint(val('cf-pct'));
+A.cofreOk=()=>{const _sq=cofreCfg().saques;const b=pm(val('cf-base')),p=pint(val('cf-pct'));
   if(!Number.isFinite(p)||p<0||p>100){toast('A porcentagem vai de 0 a 100.','err');return;}
-  planning.cofre={pct:p,base:Number.isFinite(b)?r2(b):0};save('planning');closeSheet();render();toast('Cofrinho salvo.');};
+  planning.cofre={pct:p,base:Number.isFinite(b)?r2(b):0,saques:_sq};save('planning');closeSheet();render();toast('Cofrinho salvo.');};
 A.mesCiclo=d=>{mesCiclo=d.v;render(true);};
 ON.note=(d,el)=>{ensure(cur)[d.c==='d1'?'note1':'note2']=el.value;save('data');};
 A.paid=d=>{const it=data[cur]?.[d.c]?.[+d.i];if(!it)return;it.paid=!it.paid;save('data');render();};
