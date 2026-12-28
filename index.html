@@ -542,6 +542,9 @@ nav button{font-size:11px}
 .sm-m{font-size:11px;font-weight:600;color:var(--tx2);text-align:center;margin-top:8px;line-height:1.1}
 .sm-m small{display:block;font-size:9.5px;opacity:.7}
 .sm-col.on .sm-m{color:var(--tx);font-weight:800}
+.pend-row{display:flex;align-items:center;gap:10px;padding:8px 15px 8px 6px;border-bottom:1px solid var(--line)}
+.pend-row:last-child{border-bottom:none}
+.pend-row>b{font-size:14px;white-space:nowrap}
 .ag-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 15px;border-bottom:1px solid var(--line);text-align:left}
 .ag-row:last-child{border-bottom:none}
 .ag-t{flex:1;min-width:0}.ag-t b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-t small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
@@ -1170,7 +1173,23 @@ function agendaHTML(){
     +evs.map(e=>{const n=dd(e),d=new Date(e.date+'T12:00');return `<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-date${n<=1?' soon':''}"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${esc(MONTHS[d.getMonth()].slice(0,3).toLowerCase())}</small></span><span class="ag-t"><b>${esc(e.desc)}</b><small>${esc(estWhen(e))}</small></span><span class="chip ${n<=1?'info':''}">${quando(n)}</span></button>`;}).join('')
     +`</div></div>`;
 }
-V.inicio=()=>agendaHTML()+chartHTML();
+function pendHTML(){
+  let k=nowKey(),c=new Date().getDate()>=15?'d2':'d1';
+  if(!data[k]){k=keys().find(x=>cmpKey(x,nowKey())>0);c='d1';}
+  const m=data[k];if(!m)return '';
+  const its=(m[c]||[]).map((it,i)=>({it,i})).filter(x=>!x.it.paid&&num(x.it.value)>0);
+  const tot=r2(its.reduce((a,x)=>a+num(x.it.value),0)),mes=k.split(' ')[0].toLowerCase();
+  if(!(m[c]||[]).length)return '';
+  return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Falta pagar · ${CYCLES[c]} de ${esc(mes)}</h2>${its.length?`<span class="chip war n">${fmt(tot)}</span>`:''}</div><div class="sf pend-list">`
+    +(its.length?its.map(({it,i})=>`<div class="pend-row" data-rk="p-${c}-${i}"><button class="ck" data-a="pendPaid" data-k="${esc(k)}" data-c="${c}" data-i="${i}" aria-label="Marcar ${esc(it.name)} como paga">${svg(IC.check,14)}</button><span class="ag-t"><b>${esc(it.name)}</b><small>ainda não pago</small></span><b class="n">${fmt(it.value)}</b></div>`).join('')
+      :`<div class="pend-row"><span class="ag-ic ok" style="background:var(--ok-soft);color:var(--ok)">${svg(IC.check,17)}</span><span class="ag-t"><b>Tudo pago no ${CYCLES[c]}</b><small>${esc(mes)}</small></span></div>`)
+    +`</div></div>`;
+}
+A.pendPaid=(d,el)=>{const it=data[d.k]?.[d.c]?.[+d.i];if(!it)return;it.paid=true;save('data');
+  const row=el.closest('.pend-row');el.classList.add('on');
+  const done=()=>{const y=scrollY;render();window.scrollTo(0,y);toast(`${it.name} marcada como paga.`,{undo:()=>{it.paid=false;save('data');render();}});};
+  if(row&&row.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){row.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],{duration:320,delay:180,easing:'ease-in',fill:'forwards'}).onfinish=done;}else done();};
+V.inicio=()=>pendHTML()+agendaHTML()+chartHTML();
 AFTER.inicio=()=>{const w=$('ch-wrap'),c=w?.querySelector('.sm-col.on');if(w&&c&&!w.scrollLeft)w.scrollLeft=c.offsetLeft-w.clientWidth/2;};
 
 /* ══ MÊS ══ */
@@ -2158,7 +2177,7 @@ function sesPag(){
       <div class="tl-h"><b>${esc(it.name)}</b><span style="display:flex;align-items:center;gap:4px">
         <span class="chip ${due?'bad':'info'}">${due?'Hora de pagar':`${n} de ${spp}`}</span>
         <button class="ib sm" data-a="sesItem" data-id="${id}" aria-label="Editar ${esc(it.name)}">${svg(IC.edit,16)}</button></span></div>
-      <div class="lastpay">${svg(IC.clock,15)}<span>${ult?`Último pagamento <b>${fmtDate(ult.date)}</b> · ${pl(ult.n,'sessão','sessões')}`:'Nenhum pagamento registrado'}</span></div>
+      <div class="lastpay">${svg(IC.clock,15)}<span style="flex:1">${ult?`Último pagamento <b>${fmtDate(ult.date)}</b> · ${pl(ult.n,'sessão','sessões')}`:'Nenhum pagamento registrado'}</span><button class="btn txt sm" data-a="sesPayOld" data-id="${id}" style="min-height:0;padding:0 4px">Lançar</button></div>
       ${pays.length>1?`<details class="payhist"><summary>Ver todos os pagamentos (${pays.length})</summary>${pays.slice().reverse().map(p=>`<div class="log-r"><b>${fmtDate(p.date)}</b><span>${pl(p.n,'sessão','sessões')}</span></div>`).join('')}</details>`:''}
       <div class="dots">${Array.from({length:spp},(_,i)=>`<span class="dot ${i<n?'on':''} ${i===spp-1?'pay':''}">${i+1}</span>`).join('')}${extra?`<span class="chip">+${extra} do próximo ciclo</span>`:''}</div>
       ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp,it.msg))}</div>
@@ -2240,6 +2259,12 @@ A.sesCopy=async d=>{
     ta.remove();
   }
 };
+A.sesPayOld=d=>{const it=sessionItems.find(x=>x.id===d.id);if(!it)return;ctx.ses=it.id;
+  sheet(head('Lançar pagamento',`Registre um pagamento de ${it.name} que você já fez. As sessões marcadas não mudam.`)+`<div class="sh-b fg c2" data-enter="sesPayOldOk">
+    <label class="fd"><span>Data</span><input type="date" class="in" id="po-dt" value="${todayISO()}"></label>${FI('Sessões pagas','po-n',it.spp)}</div>`+acts('sesPayOldOk','Lançar'));};
+A.sesPayOldOk=()=>{const it=sessionItems.find(x=>x.id===ctx.ses);if(!it)return;const dt=val('po-dt'),n=pint(val('po-n'));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt||'')){toast('Escolha a data.','err');return;}if(!Number.isFinite(n)||n<1){toast('Informe as sessões.','err');return;}
+  it.pays=[...(it.pays||[]),{date:dt,n}].sort((a,b)=>a.date.localeCompare(b.date)).slice(-36);save('sessionItems');closeSheet();render();toast(`Pagamento de ${fmtDate(dt)} lançado.`);};
 A.sesPay=async d=>{
   const it=sessionItems.find(s=>s.id===d.id);if(!it)return;
   const all=sessions[it.id]||[];if(all.length<it.spp)return;
