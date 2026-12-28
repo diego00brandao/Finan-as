@@ -1879,16 +1879,16 @@ function chipField(label,id,ops,sel,onC,keep){if(!ops.some(o=>o.v===sel))sel=ops
 A.chipSet=(d,el)=>{const inp=$(d.for);if(!inp)return;inp.value=d.v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));if(d.on&&ON[d.on])ON[d.on]({},inp);};
 function chipsCenter(){document.querySelectorAll('.chipsel').forEach(w=>{const o=w.querySelector('.on');if(o&&!w._c){w._c=1;w.scrollLeft=o.offsetLeft-w.clientWidth/2+o.offsetWidth/2;}});}
 const DFV={};
-function dfLabel(iso){if(!iso)return 'Escolher data';const d=new Date(iso+'T12:00');const t=todayISO();return (iso===t?'Hoje, ':'')+`${WD[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')} de ${MONTHS[d.getMonth()].toLowerCase()}${d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():''}`;}
-function dateField(id,iso,label){return `<div class="fd dfield"${label===undefined?'':''}>${label?`<span>${label}</span>`:''}<input type="hidden" id="${id}" value="${esc(iso||'')}"><button type="button" class="dfbtn" id="${id}-btn" data-a="dfOpen" data-for="${id}">${svg(IC.cal||IC.clock,17)}<b>${esc(dfLabel(iso))}</b></button><div class="dfcal" id="${id}-cal" hidden></div></div>`;}
-function dfRender(id){const box=$(id+'-cal');if(!box)return;const sel=$(id).value||todayISO();const v=DFV[id]||(DFV[id]=(()=>{const d=new Date(sel+'T12:00');return new Date(d.getFullYear(),d.getMonth(),1);})());
-  const first=v.getDay(),days=new Date(v.getFullYear(),v.getMonth()+1,0).getDate(),t=todayISO();let cells='';
-  for(let i=0;i<first;i++)cells+='<span></span>';
-  for(let n=1;n<=days;n++){const iso=`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;cells+=`<button type="button" class="${iso===sel?'on':''}${iso===t?' today':''}" data-a="dfPick" data-for="${id}" data-iso="${iso}">${n}</button>`;}
-  box.innerHTML=`<div class="dfh"><button type="button" class="ib sm" data-a="dfMove" data-for="${id}" data-n="-1" aria-label="Mês anterior">${svg(IC.left||'<path d="m15 18-6-6 6-6"/>',16)}</button><b>${MONTHS[v.getMonth()]} ${v.getFullYear()}</b><button type="button" class="ib sm" data-a="dfMove" data-for="${id}" data-n="1" aria-label="Próximo mês">${svg(IC.right,16)}</button></div><div class="dfw">${['D','S','T','Q','Q','S','S'].map(w=>`<span>${w}</span>`).join('')}</div><div class="dfg">${cells}</div>`;}
-A.dfOpen=d=>{const box=$(d.for+'-cal');if(!box)return;box.hidden=!box.hidden;if(!box.hidden){delete DFV[d.for];dfRender(d.for);}};
+function dfSum(iso){if(!iso)return '<b>Escolha a data</b>';const d=new Date(iso+'T12:00');return `<span>${iso===todayISO()?'hoje, ':''}${WDLONG[d.getDay()]}</span><b>${d.getDate()} de ${MLONG[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():''}</b>`;}
+function dateField(id,iso,label){delete DFV[id];setTimeout(()=>dfRender(id),0);return `<div class="fd dfield">${label?`<span>${label}</span>`:''}<input type="hidden" id="${id}" value="${esc(iso||'')}"><div class="pick" id="${id}-sum" style="margin-top:0">${dfSum(iso)}</div><div class="cal" id="${id}-cal"></div></div>`;}
+function dfRender(id){const box=$(id+'-cal');if(!box)return;const sel=$(id).value,today=todayISO();
+  if(!DFV[id]){const b=sel?new Date(sel+'T12:00'):new Date();DFV[id]=new Date(b.getFullYear(),b.getMonth(),1);}
+  const v=DFV[id],y=v.getFullYear(),m=v.getMonth(),first=v.getDay(),dim=new Date(y,m+1,0).getDate();
+  let cells=['D','S','T','Q','Q','S','S'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(first);
+  for(let d=1;d<=dim;d++){const iso=isoOf(new Date(y,m,d));cells+=`<button type="button" class="cd ${iso===sel?'sel':''} ${iso===today?'today':''}" data-a="dfPick" data-for="${id}" data-iso="${iso}" aria-label="${d} de ${MLONG[m]}">${d}</button>`;}
+  box.innerHTML=`<div class="cal-h"><button type="button" class="ib" data-a="dfMove" data-for="${id}" data-n="-1" aria-label="Mês anterior">${svg(IC.left)}</button><b>${MLONG[m][0].toUpperCase()+MLONG[m].slice(1)} de ${y}</b><button type="button" class="ib" data-a="dfMove" data-for="${id}" data-n="1" aria-label="Próximo mês">${svg(IC.right)}</button></div><div class="cal-g">${cells}</div>`;}
 A.dfMove=d=>{const v=DFV[d.for];DFV[d.for]=new Date(v.getFullYear(),v.getMonth()+(+d.n),1);dfRender(d.for);};
-A.dfPick=d=>{$(d.for).value=d.iso;const b=$(d.for+'-btn');if(b)b.querySelector('b').textContent=dfLabel(d.iso);$(d.for+'-cal').hidden=true;};
+A.dfPick=d=>{$(d.for).value=d.iso;const sm=$(d.for+'-sum');if(sm)sm.innerHTML=dfSum(d.iso);dfRender(d.for);};
 function faltaMes(k){return Math.max(r2(-saldoOf(k)),0);}
 function destOptions(){
   const o=[];
@@ -2261,15 +2261,20 @@ A.sesItem=d=>{
     ${chipField('Vencimento','si-venc',[{v:'0',l:'Por sessões'},...Array.from({length:31},(_,i)=>({v:String(i+1),l:'Dia '+(i+1)}))],String(it?.venc||0))}
     <p class="hint">Escolha um dia se o pagamento é fixo todo mês (ex.: dia 5). "Por sessões" avisa quando completar as sessões.</p>
     <div class="fd"><span>Dias da semana</span><div class="wdpick" id="si-dias">${WD.map((w,n)=>`<button type="button" class="${(it?.dias||[]).includes(n)?'on':''}" data-a="wdTog" data-n="${n}">${w}</button>`).join('')}</div></div>
-    <div class="fd"><span>Horário</span><input type="hidden" id="si-hora" value="${esc(it?.hora||'')}"><div class="hrpick" id="si-hrs">${['',...Array.from({length:33},(_,i)=>{const m=360+i*30;return String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');})].map(h=>`<button type="button" class="${(it?.hora||'')===h?'on':''}" data-a="hrPick" data-h="${h}">${h?h.replace(':00','h').replace(':30','h30'):'Sem horário'}</button>`).join('')}</div></div>
+    <div class="fd"><span>Horário</span><input type="hidden" id="si-hora" value="${esc(it?.hora||'')}"><div class="hrs" id="si-hrs"></div><div class="mins" id="si-mins"></div></div>
     <p class="hint">Com os dias marcados, o app mostra as próximas sessões no Início.</p>
     <label class="fd"><span>Mensagem de pagamento</span><textarea class="in" id="si-msg" rows="7" ${d.msg?'data-focus':''}>${esc(it?sessionMsg(it.name,it.spp,it.msg):'')}</textarea></label>
     <p class="hint">Escreva do seu jeito. Onde puser <b>{n}</b>, o app troca pelo número de sessões. Apague tudo para voltar à mensagem padrão.</p></div>`
     +acts('sesItemOk',it?'Salvar':'Adicionar')+(it?`<div class="sh-more">${lnk('sesItemDel',IC.trash,'Excluir item e histórico','','dng')}</div>`:''));;
-  setTimeout(()=>{const w=$('si-hrs'),o=w?.querySelector('.on');if(w&&o)w.scrollLeft=o.offsetLeft-w.clientWidth/2+o.offsetWidth/2;},30);
+  siTime();
 };
 A.wdTog=(d,el)=>{el.classList.toggle('on');};
-A.hrPick=(d,el)=>{$('si-hora').value=d.h;document.querySelectorAll('#si-hrs button').forEach(b=>b.classList.toggle('on',b===el));};
+function siTime(){const t=$('si-hora')?.value||'',hh=t.slice(0,2),mm=t.slice(3);
+  const hs=Array.from({length:15},(_,i)=>String(i+7).padStart(2,'0'));if(hh&&!hs.includes(hh)){hs.push(hh);hs.sort();}
+  $('si-hrs').innerHTML=hs.map(h=>`<button type="button" class="${h===hh?'on':''}" data-a="siHour" data-h="${h}">${h}h</button>`).join('');
+  $('si-mins').innerHTML=['00','15','30','45'].map(x=>`<button type="button" class="${t&&x===mm?'on':''}" data-a="siMin" data-m="${x}">:${x}</button>`).join('');}
+A.siHour=d=>{const t=$('si-hora').value;if(t.slice(0,2)===d.h){$('si-hora').value='';}else $('si-hora').value=d.h+':'+(t.slice(3)||'00');siTime();};
+A.siMin=d=>{const t=$('si-hora').value;$('si-hora').value=(t.slice(0,2)||'19')+':'+d.m;siTime();};
 A.sesItemOk=()=>{
   const name=val('si-nome'),spp=pint(val('si-spp'));
   if(!name){toast('Dê um nome ao item.','err');return;}
