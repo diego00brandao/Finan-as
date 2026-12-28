@@ -558,6 +558,7 @@ const sum=a=>r2(a.reduce((s,i)=>s+num(i.value),0));
 const pl=(n,um,varios)=>`${n} ${n===1?um:varios}`;
 const svg=(p,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC={
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   check:'<polyline points="4.5 12.5 9.5 17 19.5 6.5" stroke-width="2.6"/>',
   alert:'<path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".7" fill="currentColor"/>',
   ok:'<circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 8.5"/>',
@@ -787,16 +788,18 @@ function saldoOf(k){const m=data[k];if(!m)return 0;
   return r2(num(m.rec01)+num(m.rec15)+sum(m.extras)-sum(m.d1)-sum(m.d2)-sum(m.alloc||[]));}
 function carry(){if(carryCache)return carryCache;const map={};let a=0;
   keys().forEach(k=>{map[k]=a;a+=saldoOf(k);});carryCache=map;return map;}
+function cofreDe(k,bruto){if(!(bruto>0)||cmpKey(k,nowKey())<0)return 0;const p=(planning&&planning.cofre&&Number.isFinite(planning.cofre.pct))?planning.cofre.pct:50;return r2(bruto*p/100);}
 function totals(k){
   const m=data[k];if(!m)return null;
   const extras=sum(m.extras),receita=r2(num(m.rec01)+num(m.rec15));
   const all=[...m.d1,...m.d2];
   const despesas=sum(all),pago=sum(all.filter(i=>i.paid));
   const receitaTotal=r2(receita+extras),destinado=sum(m.alloc||[]);
-  return {receita,extras,receitaTotal,despesas,pago,destinado,
+  const bruto=r2(receitaTotal-despesas-destinado),cofre=cofreDe(k,bruto);
+  return {receita,extras,receitaTotal,despesas,pago,destinado,cofre,bruto,
     pendente:r2(despesas-pago),
-    livre:r2(receitaTotal-despesas-destinado),
-    pct:receitaTotal>0?Math.round((despesas+destinado)/receitaTotal*100):(despesas>0?999:0),
+    livre:r2(bruto-cofre),
+    pct:receitaTotal>0?Math.round((despesas+destinado+cofre)/receitaTotal*100):(despesas>0?999:0),
     carry:r2(carry()[k]||0)};
 }
 const zoneOf=p=>p<=70?{t:'Com folga',k:'ok'}:p<=85?{t:'Atenção',k:'war'}:p<=100?{t:'No limite',k:'war'}:{t:'Estourou',k:'bad'};
@@ -1051,7 +1054,7 @@ const expRow=(c,i,it,tag)=>`<div class="row ${it.paid?'paid':''}">
   <button class="row-m" data-a="exp" data-c="${c}" data-i="${i}" aria-label="Editar ${esc(it.name)}">
     <span class="row-n">${esc(it.name)}${tag?`<small>${tag}</small>`:''}</span><span class="n row-v">${fmt(it.value)}</span></button></div>`;
 function cycleHTML(c){
-  const m=data[cur],items=m[c],rec=num(m[REC[c]]),g=sum(items),pg=sum(items.filter(i=>i.paid)),sobra=r2(rec-g);
+  const m=data[cur],items=m[c],rec=num(m[REC[c]]),cf=c==='d2'?totals(cur).cofre:0,g=r2(sum(items)+cf),pg=sum(items.filter(i=>i.paid)),sobra=r2(rec-g);
   const ord=items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.paid-b.it.paid)||a.it.name.localeCompare(b.it.name,'pt'));
   const note=m[c==='d1'?'note1':'note2'];
   return `<div class="sec"><div class="sec-h">
@@ -1061,6 +1064,7 @@ function cycleHTML(c){
       <div class="row flat"><button class="row-m" data-a="rec" data-c="${c}" style="padding-left:15px">
         <span class="row-n">Receita<small>entra no dia ${c==='d1'?'1':'15'}</small></span>
         <span class="n row-v ok">${rec?fmt(rec):'Informar'}</span>${svg(IC.right,15)}</button></div>
+      ${cf>0?`<div class="row flat"><div class="row-m" style="padding-left:15px;cursor:default" aria-label="Cofrinho, calculado pelo app"><span class="row-n">Cofrinho<small>automático · ${cofreCfg().pct}% da sobra do mês</small></span><span class="n row-v ok">${fmt(cf)}</span>${svg(IC.lock||IC.clock,15)}</div></div>`:''}
       ${items.length?ord.map(({it,i})=>expRow(c,i,it)).join('')
         :`<div class="empty">Nenhuma despesa neste ciclo. Digite a primeira aqui embaixo.</div>`}
       <div class="add" data-enter="addExp" data-c="${c}">
@@ -1069,17 +1073,17 @@ function cycleHTML(c){
         <button class="btn pri" data-a="addExp" data-c="${c}">Adicionar</button>
       </div>
     </div>
-    ${items.length?`<p class="hint" style="margin:8px 4px 0">${pl(items.length,'despesa','despesas')} somando <span class="n">${fmt(g)}</span>, das quais <span class="n">${fmt(pg)}</span> já pagas. Toque numa despesa para editar.</p>`:''}
+    ${items.length?`<p class="hint" style="margin:8px 4px 0">${pl(items.length,'despesa','despesas')} somando <span class="n">${fmt(sum(items))}</span>${cf>0?` + cofrinho <span class="n">${fmt(cf)}</span>`:''}, das quais <span class="n">${fmt(pg)}</span> já pagas. Toque numa despesa para editar.</p>`:''}
     <details ${note?'open':''} style="margin-top:6px"><summary style="padding:8px 4px">Anotação do ciclo</summary>
       <textarea class="in" id="nt-${c}" data-i="note" data-c="${c}" rows="2" placeholder="Algo para lembrar neste ciclo" aria-label="Anotação do ${CYCLES[c]}">${esc(note)}</textarea></details>
   </div>`;
 }
-V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2],['cofre','Cofrinho']].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+(mesCiclo==='cofre'?cofreMes():cycleHTML(mesCiclo));
+V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2]].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+cycleHTML(mesCiclo==='cofre'?'d2':mesCiclo);
 function cofreCfg(){return planning.cofre||(planning.cofre={pct:50,base:0});}
 function cofreRows(){
   const cf=cofreCfg();let acc=r2(cf.base);
   return keys().filter(k=>cmpKey(k,nowKey())>=0).map(k=>{
-    const s=r2(totals(k).livre),g=s>0?r2(s*cf.pct/100):0;acc=r2(acc+g);
+    const t=totals(k),s=t.bruto,g=t.cofre;acc=r2(acc+g);
     return {k,s,g,livre:s>0?r2(s-g):0,acc};});
 }
 function cofreMes(){
@@ -1667,7 +1671,7 @@ V.planos=()=>{
   const tabs=[['extra','Extra'],['reservas','Reservas'],['cofre','Cofrinho'],['dividas','Dívidas']];
   return `<h1>Planos</h1><p class="lead">Dinheiro extra, reservas, cofrinho e dívidas</p>
     <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${l}</button>`).join('')}</div>`
-    +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:cofreHTML}[planTab]||planExtra)();
+    +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:()=>`<div style="margin-top:14px">${monthBar()}</div>`+cofreHTML()}[planTab]||planExtra)();
 };
 AFTER.planos=()=>dstHint();
 A.planTab=d=>{planTab=d.v;render(true);};
