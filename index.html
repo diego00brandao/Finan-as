@@ -482,6 +482,19 @@ nav button{font-size:11px}
 .wdpick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.wdpick button{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;height:42px;padding:0;border-radius:14px;background:var(--surf2);font-size:12.5px;font-weight:700;color:var(--tx2)}
 .hrpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px}.hrpick::-webkit-scrollbar{display:none}.hrpick button{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:99px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2);white-space:nowrap}.hrpick button.on{background:var(--ac);color:#fff}.wdpick button.on{background:var(--ac);color:#fff}
 .wc-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:-4px 0 4px}
+.chipsel{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.chipsel::-webkit-scrollbar{display:none}
+.chipsel button{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 15px;border-radius:99px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2);white-space:nowrap}
+.chipsel button.on{background:var(--ac);color:#fff}
+.dfield{grid-column:1/-1}
+.dfbtn{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 16px;border-radius:16px;background:var(--surf2);color:var(--tx);text-align:left}
+.dfbtn svg{color:var(--ac);flex:none}.dfbtn b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfcal{margin-top:8px;padding:12px;border-radius:18px;background:var(--surf2)}
+.dfh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dfh b{font-size:14px}
+.dfw,.dfg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dfw span{font-size:11px;font-weight:700;color:var(--tx2);padding:4px 0}
+.dfg button{aspect-ratio:1;border-radius:50%;font-size:13.5px;font-weight:600;display:grid;place-items:center}
+.dfg button.today{box-shadow:inset 0 0 0 1.5px var(--ac);color:var(--ac)}
+.dfg button.on{background:var(--ac);color:#fff;box-shadow:none}
 .wroll .wadd{background:transparent;border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;gap:10px;color:var(--tx2);font-weight:700}
 .wadd-p{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--surf2);color:var(--ac)}
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
@@ -945,7 +958,7 @@ function render(fresh){
   v.innerHTML=(V[tab]||V.inicio)();
   Object.keys(keep).forEach(id=>{const e=$(id);if(e&&keep[id])e.value=keep[id];});
   if(act&&$(act))$(act).focus({preventScroll:true});
-  _lastFresh=!!fresh;if(AFTER[tab])AFTER[tab]();
+  _lastFresh=!!fresh;if(AFTER[tab])AFTER[tab]();chipsCenter();
   renderNav();applyBlur();
 }
 function go(t){tab=t;render(true);window.scrollTo(0,0);}
@@ -958,7 +971,7 @@ function sheet(html,o={}){
   ov.innerHTML=`<div class="sh" role="dialog" aria-modal="true"><div class="sh-grab"></div>${html}</div>`;
   $('sheets').appendChild(ov);stack.push({ov,o});
   document.body.style.overflow='hidden';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('on')));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ov.classList.add('on');chipsCenter();}));
   ov.addEventListener('pointerdown',e=>{if(e.target===ov)closeSheet();});
   const f=ov.querySelector('[data-focus]');
   if(f)setTimeout(()=>{f.focus();if(f.select&&o.select)f.select();},80);
@@ -1047,12 +1060,12 @@ A.addMonth=()=>{
   const [mm,yy]=(ks.length?shift(ks[ks.length-1],1):nowKey()).split(' ');
   sheet(head('Adicionar mês','O mês entra vazio, a menos que você copie as despesas de outro.')+`<div class="sh-b" data-enter="addMonthOk">
     <div class="fg c2">
-      <label class="fd"><span>Mês</span><select id="m-mes" class="in">${MONTHS.map(m=>`<option ${m===mm?'selected':''}>${m}</option>`).join('')}</select></label>
+      ${chipField('Mês','m-mes',MONTHS.map(m=>({v:m,l:m.slice(0,3)})),mm)}
       ${FI('Ano','m-ano',yy)}
     </div>
     <label class="chk" style="margin-top:14px"><input type="checkbox" id="m-rep" data-c="repToggle"> Copiar despesas de outro mês</label>
     <div id="m-rep-opts" hidden style="margin-top:8px;background:var(--surf2);border-radius:var(--r-s);padding:12px">
-      <label class="fd"><span>Copiar de</span><select id="m-src" class="in" style="background-color:var(--surf)">${ks.slice().reverse().map(k=>`<option value="${k}">${longK(k)}</option>`).join('')}</select></label>
+      ${chipField('Copiar de','m-src',ks.slice().reverse().map(k=>({v:k,l:short(k)})),ks[ks.length-1])}
       <div style="margin-top:10px">
         <label class="chk"><input type="checkbox" id="m-d1" checked> Despesas do Ciclo 01</label>
         <label class="chk"><input type="checkbox" id="m-d2" checked> Despesas do Ciclo 15</label>
@@ -1623,7 +1636,7 @@ V.cartoes=()=>{
     <div class="fg c3">
       ${F('Valor total','sim-v','','inputmode="decimal" placeholder="0,00" data-i="sim" data-keep','num money')}
       ${F('Parcelas','sim-n','','inputmode="numeric" placeholder="1" data-i="sim" data-keep','num')}
-      <label class="fd"><span>A partir de</span><select id="sim-m" class="in" data-c="sim" data-keep>${fut.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${short(k)}</option>`).join('')}</select></label>
+      ${chipField('A partir de','sim-m',fut.map(k=>({v:k,l:short(k)})),cur,'sim',true)}
     </div><div id="sim-out" style="margin-top:14px"></div></div></div>`;
   return h;
 };
@@ -1755,8 +1768,8 @@ function parcSheet(p,pre={}){
     ${F('O que você comprou','p-desc',p?.desc||pre.desc||'',`placeholder="Ex.: fone bluetooth" ${p||pre.desc?'':'data-focus'}`)}
     <div class="fg c2">${FM('Valor total','p-total',p?.total||pre.total,'data-i="parcPrev"')}${FI('Parcelas','p-n',p?.n||'','placeholder="1" data-i="parcPrev"')}</div>
     <div class="fg c2">
-      <label class="fd"><span>Cartão</span><select id="p-card" class="in" data-c="parcCard">${lista.map(c=>`<option value="${esc(c)}" ${same(c,cartao)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__novo" ${cartao==='__novo'?'selected':''}>Outro cartão…</option></select></label>
-      <label class="fd"><span>Primeira parcela em</span><select id="p-ini" class="in" data-c="parcPrev">${meses.map(k=>`<option value="${k}" ${k===ini?'selected':''}>${short(k)}</option>`).join('')}</select></label>
+      ${chipField('Cartão','p-card',[...lista.map(c=>({v:c,l:c})),{v:'__novo',l:'Outro cartão…'}],lista.find(c=>same(c,cartao))||cartao,'parcCard')}
+      ${chipField('Primeira parcela em','p-ini',meses.map(k=>({v:k,l:short(k)})),ini,'parcPrev')}
     </div>
     <div id="p-new" ${cartao==='__novo'?'':'hidden'}>${F('Nome do cartão novo','p-card-new',pre.novo||'')}</div>
     <div class="fd"><span>A fatura sai de qual pagamento</span><div class="seg" id="p-ciclo">
@@ -1856,6 +1869,22 @@ A.pickSet=(d,el)=>{const inp=$(d.for);if(!inp)return;inp.value=d.v;
   const P=PICK[d.for],o=P?.ops.find(q=>q.v===d.v),btn=$(d.for+'-btn');
   if(o&&btn){const x=optSplit(o);btn.querySelector('.opt-t').innerHTML=`<b>${esc(x.t)}</b>${x.sub?`<small class="n">${esc(x.sub)}</small>`:''}`;btn.querySelector('.opt-dot').className='opt-dot '+optGroupIc(o.g);}
   closeSheet();if(P?.onC&&ON[P.onC])ON[P.onC]();};
+/* ── campos próprios (sem seletores do celular) ── */
+function chipField(label,id,ops,sel,onC,keep){if(!ops.some(o=>o.v===sel))sel=ops[0]?.v??'';
+  return `<div class="fd" style="grid-column:1/-1"><span>${label}</span><input type="hidden" id="${id}" value="${esc(sel)}"${keep?' data-keep':''}><div class="chipsel" id="${id}-chips">${ops.map(o=>`<button type="button" class="${o.v===sel?'on':''}" data-a="chipSet" data-for="${id}" data-v="${esc(o.v)}"${onC?` data-on="${onC}"`:''}>${esc(o.l)}</button>`).join('')}</div></div>`;}
+A.chipSet=(d,el)=>{const inp=$(d.for);if(!inp)return;inp.value=d.v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));if(d.on&&ON[d.on])ON[d.on]({},inp);};
+function chipsCenter(){document.querySelectorAll('.chipsel').forEach(w=>{const o=w.querySelector('.on');if(o&&!w._c){w._c=1;w.scrollLeft=o.offsetLeft-w.clientWidth/2+o.offsetWidth/2;}});}
+const DFV={};
+function dfLabel(iso){if(!iso)return 'Escolher data';const d=new Date(iso+'T12:00');const t=todayISO();return (iso===t?'Hoje, ':'')+`${WD[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')} de ${MONTHS[d.getMonth()].toLowerCase()}${d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():''}`;}
+function dateField(id,iso,label){return `<div class="fd dfield"${label===undefined?'':''}>${label?`<span>${label}</span>`:''}<input type="hidden" id="${id}" value="${esc(iso||'')}"><button type="button" class="dfbtn" id="${id}-btn" data-a="dfOpen" data-for="${id}">${svg(IC.cal||IC.clock,17)}<b>${esc(dfLabel(iso))}</b></button><div class="dfcal" id="${id}-cal" hidden></div></div>`;}
+function dfRender(id){const box=$(id+'-cal');if(!box)return;const sel=$(id).value||todayISO();const v=DFV[id]||(DFV[id]=(()=>{const d=new Date(sel+'T12:00');return new Date(d.getFullYear(),d.getMonth(),1);})());
+  const first=v.getDay(),days=new Date(v.getFullYear(),v.getMonth()+1,0).getDate(),t=todayISO();let cells='';
+  for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let n=1;n<=days;n++){const iso=`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;cells+=`<button type="button" class="${iso===sel?'on':''}${iso===t?' today':''}" data-a="dfPick" data-for="${id}" data-iso="${iso}">${n}</button>`;}
+  box.innerHTML=`<div class="dfh"><button type="button" class="ib sm" data-a="dfMove" data-for="${id}" data-n="-1" aria-label="Mês anterior">${svg(IC.left||'<path d="m15 18-6-6 6-6"/>',16)}</button><b>${MONTHS[v.getMonth()]} ${v.getFullYear()}</b><button type="button" class="ib sm" data-a="dfMove" data-for="${id}" data-n="1" aria-label="Próximo mês">${svg(IC.right,16)}</button></div><div class="dfw">${['D','S','T','Q','Q','S','S'].map(w=>`<span>${w}</span>`).join('')}</div><div class="dfg">${cells}</div>`;}
+A.dfOpen=d=>{const box=$(d.for+'-cal');if(!box)return;box.hidden=!box.hidden;if(!box.hidden){delete DFV[d.for];dfRender(d.for);}};
+A.dfMove=d=>{const v=DFV[d.for];DFV[d.for]=new Date(v.getFullYear(),v.getMonth()+(+d.n),1);dfRender(d.for);};
+A.dfPick=d=>{$(d.for).value=d.iso;const b=$(d.for+'-btn');if(b)b.querySelector('b').textContent=dfLabel(d.iso);$(d.for+'-cal').hidden=true;};
 function faltaMes(k){return Math.max(r2(-saldoOf(k)),0);}
 function destOptions(){
   const o=[];
@@ -2202,7 +2231,7 @@ function sesPag(){
         <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn sm" data-a="sesItem" data-id="${id}" data-msg="1">Editar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
       :`<p class="hint" style="margin-top:12px">${spp-n===1?'Falta':'Faltam'} ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.</p>`}
       <div style="display:flex;gap:8px;margin-top:14px">
-        <input type="date" class="in" id="dt-${id}" value="${todayISO()}" aria-label="Data da sessão" style="flex:1;min-width:0">
+        <div style="flex:1;min-width:0">${dateField('dt-'+it.id,todayISO())}</div>
         <button class="btn pri" data-a="sesAdd" data-id="${id}">Registrar sessão</button></div>
       ${rows.length?`<div style="margin-top:12px">${rows.slice(0,4).join('')}${rows.length>4?`<details><summary style="padding:10px 2px">Ver as outras ${rows.length-4}</summary>${rows.slice(4).join('')}</details>`:''}</div>`:''}
     </div>`;}).join('')+`</div>`;
@@ -2281,7 +2310,7 @@ A.sesCopy=async d=>{
 };
 A.sesPayOld=d=>{const it=sessionItems.find(x=>x.id===d.id);if(!it)return;ctx.ses=it.id;
   sheet(head('Lançar pagamento',`Registre um pagamento de ${it.name} que você já fez. As sessões marcadas não mudam.`)+`<div class="sh-b fg c2" data-enter="sesPayOldOk">
-    <label class="fd"><span>Data</span><input type="date" class="in" id="po-dt" value="${todayISO()}"></label>${FI('Sessões pagas','po-n',it.spp)}</div>`+acts('sesPayOldOk','Lançar'));};
+    ${dateField('po-dt',todayISO(),'Data')}${FI('Sessões pagas','po-n',it.spp)}</div>`+acts('sesPayOldOk','Lançar'));};
 A.sesPayOldOk=()=>{const it=sessionItems.find(x=>x.id===ctx.ses);if(!it)return;const dt=val('po-dt'),n=pint(val('po-n'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dt||'')){toast('Escolha a data.','err');return;}if(!Number.isFinite(n)||n<1){toast('Informe as sessões.','err');return;}
   it.pays=[...(it.pays||[]),{date:dt,n}].sort((a,b)=>a.date.localeCompare(b.date)).slice(-36);save('sessionItems');closeSheet();render();toast(`Pagamento de ${fmtDate(dt)} lançado.`);};
