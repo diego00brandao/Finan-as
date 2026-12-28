@@ -803,21 +803,21 @@ window.addEventListener('pagehide',flush);
 let carryCache=null;
 const invalidate=()=>{carryCache=null;};
 function saldoOf(k){const m=data[k];if(!m)return 0;
-  return r2(num(m.rec01)+num(m.rec15)+sum(m.extras)-sum(m.d1)-sum(m.d2)-sum(m.alloc||[]));}
+  return r2(num(m.rec01)+num(m.rec15)+sum(m.extras.filter(e=>e.from))-sum(m.d1)-sum(m.d2));}
 function carry(){if(carryCache)return carryCache;const map={};let a=0;
   keys().forEach(k=>{map[k]=a;a+=saldoOf(k);});carryCache=map;return map;}
 function cofreDe(k,bruto){if(!(bruto>0)||cmpKey(k,nowKey())<0)return 0;const p=(planning&&planning.cofre&&Number.isFinite(planning.cofre.pct))?planning.cofre.pct:50;return r2(bruto*p/100);}
 function totals(k){
   const m=data[k];if(!m)return null;
-  const extras=sum(m.extras),receita=r2(num(m.rec01)+num(m.rec15));
+  const extras=sum(m.extras.filter(e=>e.from)),receita=r2(num(m.rec01)+num(m.rec15));
   const all=[...m.d1,...m.d2];
   const despesas=sum(all),pago=sum(all.filter(i=>i.paid));
   const receitaTotal=r2(receita+extras),destinado=sum(m.alloc||[]);
-  const bruto=r2(receitaTotal-despesas-destinado),cofre=cofreDe(k,bruto);
+  const bruto=r2(receitaTotal-despesas),cofre=cofreDe(k,bruto);
   return {receita,extras,receitaTotal,despesas,pago,destinado,cofre,bruto,
     pendente:r2(despesas-pago),
     livre:r2(bruto-cofre),
-    pct:receitaTotal>0?Math.round((despesas+destinado+cofre)/receitaTotal*100):(despesas>0?999:0),
+    pct:receitaTotal>0?Math.round((despesas+cofre)/receitaTotal*100):(despesas>0?999:0),
     carry:r2(carry()[k]||0)};
 }
 const zoneOf=p=>p<=70?{t:'Com folga',k:'ok'}:p<=85?{t:'Atenção',k:'war'}:p<=100?{t:'No limite',k:'war'}:{t:'Estourou',k:'bad'};
@@ -1364,7 +1364,7 @@ function simHTML(){
   if(!ms.length)return '<p class="hint">Nenhum mês cadastrado a partir daí.</p>';
   let crit=0;
   const rows=ms.map(k=>{
-    const t=totals(k),nova=r2(t.despesas+t.destinado+parcela);
+    const t=totals(k),nova=r2(t.despesas+parcela);
     const p2=t.receitaTotal>0?Math.round(nova/t.receitaTotal*100):999;
     const z=zoneOf(p2);if(z.k==='bad')crit++;
     return `<div class="sim-r"><b style="min-width:52px">${short(k)}</b>
