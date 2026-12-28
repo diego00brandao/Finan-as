@@ -627,7 +627,7 @@ function nSessions(raw){const o={};if(raw&&typeof raw==='object'&&!Array.isArray
   o.tabNames={pag:String(tn.pag||'').trim()||'Terapia e música',est:String(tn.est||'').trim()||'Estética'};
   return o;}
 function nSessionItem(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',spp:Math.max(1,parseInt(i?.spp,10)||4),
-  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36)};}
+  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36),msg:typeof i?.msg==='string'?i.msg:''};}
 function nSessionItems(raw){return Array.isArray(raw)?raw.map(nSessionItem):[];}
 function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),months:Math.max(1,parseInt(i?.months,10)||1),saved:r2(i?.saved)};}
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
@@ -1781,7 +1781,8 @@ const MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez
 const WDLONG=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const MLONG=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const hLabel=t=>t?(t.endsWith(':00')?t.slice(0,2)+'h':t.replace(':','h')):'';
-function sessionMsg(name,spp){
+function sessionMsg(name,spp,custom){
+  if(custom&&custom.trim())return custom.replace(/\{n\}/g,spp);
   const oque=/m[uú]sica|aula/i.test(name)?`${spp} aulas de música`:`${spp} sessões`;
   return `Olá! Tudo bem?\n\nPassando para informar que fiz o pagamento das últimas ${oque}.\n\nMuito obrigado!\nSegue comprovante.`;
 }
@@ -1829,8 +1830,8 @@ function sesPag(){
         <span class="chip ${due?'bad':'info'}">${due?'Hora de pagar':`${n} de ${spp}`}</span>
         <button class="ib sm" data-a="sesItem" data-id="${id}" aria-label="Editar ${esc(it.name)}">${svg(IC.edit,16)}</button></span></div>
       <div class="dots">${Array.from({length:spp},(_,i)=>`<span class="dot ${i<n?'on':''} ${i===spp-1?'pay':''}">${i+1}</span>`).join('')}${extra?`<span class="chip">+${extra} do próximo ciclo</span>`:''}</div>
-      ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp))}</div>
-        <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
+      ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp,it.msg))}</div>
+        <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn sm" data-a="sesItem" data-id="${id}" data-msg="1">Editar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
       :`<p class="hint" style="margin-top:12px">Faltam ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.${pays.length?` ${pl(pays.length,'pagamento registrado','pagamentos registrados')}, o último em ${fmtDate(ult.date)}.`:''}</p>`}
       <div style="display:flex;gap:8px;margin-top:14px">
         <input type="date" class="in" id="dt-${id}" value="${todayISO()}" aria-label="Data da sessão" style="flex:1;min-width:0">
@@ -1856,7 +1857,9 @@ A.sesRenameOk=()=>{const v=val('tn-nome');if(!v){toast('Dê um nome à aba.','er
 A.sesItem=d=>{
   const it=d.id?sessionItems.find(s=>s.id===d.id):null;ctx.ses=it?it.id:null;
   sheet(head(it?'Editar item':'Novo item de sessões','Quem você paga por sessão e de quantas em quantas sessões o pagamento fecha.')+`<div class="sh-b fg" data-enter="sesItemOk">
-    ${F('Nome','si-nome',it?.name||'',`placeholder="Ex.: Fisioterapia" ${it?'':'data-focus'}`)}${FI('Sessões por pagamento','si-spp',it?.spp||4)}</div>`
+    ${F('Nome','si-nome',it?.name||'',`placeholder="Ex.: Fisioterapia" ${it?'':'data-focus'}`)}${FI('Sessões por pagamento','si-spp',it?.spp||4)}
+    <label class="fd"><span>Mensagem de pagamento</span><textarea class="in" id="si-msg" rows="7" ${d.msg?'data-focus':''}>${esc(it?sessionMsg(it.name,it.spp,it.msg):'')}</textarea></label>
+    <p class="hint">Escreva do seu jeito. Onde puser <b>{n}</b>, o app troca pelo número de sessões. Apague tudo para voltar à mensagem padrão.</p></div>`
     +acts('sesItemOk',it?'Salvar':'Adicionar')+(it?`<div class="sh-more">${lnk('sesItemDel',IC.trash,'Excluir item e histórico','','dng')}</div>`:''));
 };
 A.sesItemOk=()=>{
@@ -1864,8 +1867,10 @@ A.sesItemOk=()=>{
   if(!name){toast('Dê um nome ao item.','err');return;}
   if(!Number.isFinite(spp)||spp<1||spp>60){toast('Sessões por pagamento: de 1 a 60.','err');return;}
   const it=sessionItems.find(s=>s.id===ctx.ses);
-  if(it)Object.assign(it,{name,spp});
-  else{const id=genId();sessionItems.push({id,name,spp,pays:[]});sessions[id]=[];save('sessions');}
+  let msg=($('si-msg')?.value??'').trim();
+  if(msg&&msg===sessionMsg(name,spp))msg='';
+  if(it)Object.assign(it,{name,spp,msg});
+  else{const id=genId();sessionItems.push({id,name,spp,pays:[],msg});sessions[id]=[];save('sessions');}
   save('sessionItems');closeSheet();render();toast(it?'Item salvo.':'Item adicionado.');
 };
 A.sesItemDel=async()=>{
@@ -1889,7 +1894,7 @@ A.sesDel=d=>{
 };
 A.sesCopy=async d=>{
   const it=sessionItems.find(s=>s.id===d.id);if(!it)return;
-  const msg=sessionMsg(it.name,it.spp);
+  const msg=sessionMsg(it.name,it.spp,it.msg);
   try{await navigator.clipboard.writeText(msg);toast('Mensagem copiada.');}
   catch{
     const ta=document.createElement('textarea');ta.value=msg;ta.style.cssText='position:fixed;opacity:0';
