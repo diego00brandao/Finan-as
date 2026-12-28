@@ -1611,11 +1611,12 @@ function saldoDevedor(d){
   const r=num(d.taxa)/100;
   return r>0?r2(d.parcela*(1-Math.pow(1+r,-rest))/r):r2(rest*d.parcela);
 }
+function faltaMes(k){return Math.max(r2(-saldoOf(k)),0);}
 function destOptions(){
   const o=[];
   planning.dividas.forEach(d=>{if(d.parcelas-d.pagas>0)o.push({g:'Dívidas',v:`divida:${d.id}`,l:`${d.name} (saldo ${fmt(saldoDevedor(d))})`,max:saldoDevedor(d)});});
   reservas.forEach(r=>{const f=Math.max(r2(r.value*r.months-r.saved),0);o.push({g:'Reservas',v:`reserva:${r.id}`,l:`${r.name} (faltam ${fmt(f)})`,max:f});});
-  keys().filter(k=>k!==cur).forEach(k=>o.push({g:'Outro mês (entra como receita)',v:`mes:${k}`,l:longK(k),max:Infinity}));
+  keys().filter(k=>cmpKey(k,nowKey())>=0).forEach(k=>{const f=faltaMes(k);if(f>0)o.push({g:'Outro mês (cobre o que falta)',v:`mes:${k}`,l:`${longK(k)} (faltam ${fmt(f)})`,max:f});});
   return o;
 }
 /* quantas parcelas de uma dívida um valor quita antecipando as próximas */
@@ -1737,6 +1738,7 @@ function dstHint(){
     if(d&&v>0){const k=parcelasQuitadas(d,v);
       t+=k?` Quita <b>${pl(k,'parcela','parcelas')}</b> por antecipação${d.taxa>0?', com desconto de juros':''}.`:` <span class="war">Não cobre uma parcela (${fmt(d.parcela)}).</span>`;}
   }
+  if(s?.tipo==='mes'){const f=faltaMes(s.ref);t+=` ${longK(s.ref)} precisa de <b class="n">${fmt(f)}</b> pra fechar no zero. Entra só isso.`;}
   el.innerHTML=t;applyBlur();
 }
 ON.dst=dstHint;
@@ -1767,7 +1769,10 @@ A.dstOk=()=>{
     x.saved=r2(x.saved+v);a.name=x.name;save('reservas');
   }else if(s.tipo==='mes'){
     if(!data[s.ref])return;
-    ensure(s.ref).extras.push({name:`Extra vindo de ${short(cur)}`,value:v,from:a.id});a.name=s.ref;
+    const f=faltaMes(s.ref);if(f<=0){toast(`${longK(s.ref)} não está faltando nada.`,'err');return;}
+    if(v>f+.005){toast(`${longK(s.ref)} só precisa de ${fmt(f)}. Ajustei o valor.`);}
+    a.value=Math.min(v,f);const vv=a.value;
+    ensure(s.ref).extras.push({name:`Extra vindo de ${short(cur)}`,value:vv,from:a.id});a.name=s.ref;
   }else return;
   m.alloc.push(a);$('dst-val').value='';save('data');render();
   toast(`${fmt(a.value)} destinados a ${a.tipo==='mes'?longK(a.name):a.name}`+(a.parc?` (${pl(a.parc,'parcela quitada','parcelas quitadas')}).`:'.'));
