@@ -479,6 +479,21 @@ nav button{font-size:11px}
 .wc-l{margin-top:auto;font-size:13.5px;font-weight:600;opacity:.85}
 .wc-v{font-family:var(--fd);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
 .row.cur{background:var(--ac-soft)}
+.cofre-hero{margin-top:16px;padding:20px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--ok) 22%,var(--surf)),var(--surf));border:1px solid var(--line)}
+.cofre-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--tx2);font-weight:600}
+.cofre-top .ib{width:34px;height:34px}
+.cofre-big{display:block;font-size:36px;font-weight:800;letter-spacing:-.02em;margin:2px 0 10px}
+.cofre-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.cofre-kv span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}
+.cofre-kv b{font-size:14px}
+.cofre-row{display:grid;grid-template-columns:48px 1fr 84px 92px;align-items:center;gap:10px;width:100%;padding:12px 15px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+.cofre-row:last-child{border-bottom:none}
+.cofre-row.cur{background:var(--ac-soft)}
+.cr-m{font-weight:700}
+.cr-bar{height:6px;border-radius:99px;background:var(--surf2);overflow:hidden}
+.cr-bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.cr-g{text-align:right;color:var(--tx2)}
+.cr-t{text-align:right;font-weight:700}
 .kv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kv3 span{display:block;font-size:12px;color:var(--tx3);font-weight:600}
 .kv3 b{display:block;font-family:var(--fd);font-size:16px;font-weight:800;margin-top:2px}
@@ -1092,17 +1107,24 @@ function cofreMes(){
   return `<div class="sf tot" style="margin-top:22px"><div class="two" style="border-top:none;padding-top:0;margin-top:0"><div><span>Sobra pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Vai pro cofrinho</span><b class="n ${r.g>0?'ok':''}">${fmt(r.g)}</b></div></div></div>`;
 }
 function cofreHTML(){
-  const cf=cofreCfg(),rows=cofreRows(),r=rows.find(x=>x.k===cur),fim=rows[rows.length-1];
-  let h=`<div class="sec-h" style="margin-top:22px"><h2>Cofrinho</h2><button class="btn sm" data-a="cofreOpen">Ajustar</button></div>`;
-  if(!r)h+=`<div class="sf"><div class="empty"><b>Mês que já passou</b>O cofrinho conta do mês atual em diante.</div></div>`;
-  else h+=`<div class="sf tot"><span>Vai pro cofrinho em ${esc(cur.split(' ')[0].toLowerCase())}</span>
-    <b class="n ${r.g>0?'ok':''}">${fmt(r.g)}</b>
-    <div class="two"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div></div>
-    <div class="two" style="border-top:none;padding-top:0;margin-top:12px"><div><span>No cofrinho depois deste mês</span><b class="n">${fmt(r.acc)}</b></div><div><span>No fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div></div>`;
-  h+=`<p class="hint" style="margin:10px 4px 0">${cf.pct}% de cada sobra vai pro cofrinho e o resto fica livre. Mês sem sobra não guarda nada, e o cofrinho fica como está. Já guardado hoje: <b class="n">${fmt(cf.base)}</b>.</p>`;
-  h+=`<div class="sf" style="margin-top:12px">`+rows.map(x=>`<div class="row flat${x.k===cur?' cur':''}"><span class="row-n">${esc(short(x.k))}<small>sobra <span class="n">${fmt(x.s)}</span> · ${x.g>0?`guarda <span class="n">${fmt(x.g)}</span>`:`não guarda nada`}</small></span><span class="n row-v">${fmt(x.acc)}</span></div>`).join('')+`</div>`;
+  const cf=cofreCfg(),rows=cofreRows(),r=rows.find(x=>x.k===cur),fim=rows[rows.length-1],mx=Math.max(...rows.map(x=>x.g),1);
+  const mes=esc(cur.split(' ')[0].toLowerCase());
+  let h='';
+  if(!r)h+=`<div class="sf" style="margin-top:16px"><div class="empty"><b>Mês que já passou</b>O cofrinho conta do mês atual em diante.</div></div>`;
+  else h+=`<div class="cofre-hero">
+    <div class="cofre-top"><span>No cofrinho</span><button class="ib" data-a="cofreOpen" aria-label="Ajustar cofrinho">${svg(IC.dots)}</button></div>
+    <b class="n cofre-big">${fmt(r.acc)}</b>
+    <span class="chip ${r.g>0?'ok':''} n">${r.g>0?`+ ${fmt(r.g)} em ${mes}`:`nada entra em ${mes}`}</span>
+    <div class="cofre-kv"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div>
+  </div>`;
+  h+=`<div class="sec-h" style="margin-top:22px"><h2>Mês a mês</h2><span class="hint">${cf.pct}% da sobra</span></div><div class="sf">`+rows.map(x=>`<button class="cofre-row${x.k===cur?' cur':''}" data-a="cofreMes" data-k="${esc(x.k)}">
+    <span class="cr-m">${esc(short(x.k))}</span>
+    <span class="cr-bar"><i style="width:${x.g>0?Math.max(x.g/mx*100,4):0}%"></i></span>
+    <span class="n cr-g ${x.g>0?'ok':''}">${x.g>0?'+'+fmt(x.g):'—'}</span>
+    <span class="n cr-t">${fmt(x.acc)}</span></button>`).join('')+`</div>`;
   return h;
 }
+A.cofreMes=d=>{cur=d.k;render(true);};
 A.cofreOpen=()=>{const cf=cofreCfg();
   sheet(head('Cofrinho','Quanto você já tem guardado hoje e quanto de cada sobra vai pro cofrinho.')+`<div class="sh-b fg c2" data-enter="cofreOk">
     ${FM('Já guardado hoje','cf-base',cf.base)}${FI('% da sobra','cf-pct',cf.pct)}</div>`+acts('cofreOk','Salvar'));};
