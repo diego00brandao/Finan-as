@@ -1175,7 +1175,7 @@ function agendaHTML(){
   if(!evs.length&&!due.length)return '';
   const dd=e=>Math.round((new Date(e.date+'T12:00')-new Date(hoje+'T12:00'))/864e5);
   const quando=n=>n===0?'Hoje':n===1?'Amanhã':`Em ${n} dias`;
-  return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Próximos 15 dias</h2><button class="btn sm" data-a="go" data-t="sessoes">Ver tudo</button></div><div class="sf ag-list">`
+  return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Compromissos</h2><button class="btn sm" data-a="go" data-t="sessoes">Ver tudo</button></div><div class="sf ag-list">`
     +due.map(it=>`<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-ic war">${svg(IC.clock,17)}</span><span class="ag-t"><b>${esc(it.name)}</b><small>${it.spp} sessões feitas · hora de pagar</small></span><span class="chip war">Pagar</span></button>`).join('')
     +evs.map(e=>{const n=dd(e),d=new Date(e.date+'T12:00');return `<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-date${n<=1?' soon':''}"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${esc(MONTHS[d.getMonth()].slice(0,3).toLowerCase())}</small></span><span class="ag-t"><b>${esc(e.desc)}</b><small>${esc(estWhen(e))}</small></span><span class="chip ${n<=1?'info':''}">${quando(n)}</span></button>`;}).join('')
     +`</div></div>`;
