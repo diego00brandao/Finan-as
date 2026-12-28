@@ -517,14 +517,27 @@ nav button{font-size:11px}
 .opt.on{background:color-mix(in srgb,var(--ac) 12%,transparent)}
 .opt.on .opt-r{border-color:var(--ac);background:radial-gradient(circle,var(--ac) 0 5px,transparent 6px)}
 .opt-scroll{max-height:50vh;overflow:auto;margin-top:6px}
-.cchart{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:6px}
-.cc-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
-.cc-b{width:100%;max-width:22px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 70%,#fff),var(--ac));opacity:.85}
-.cc-col.cur .cc-b{opacity:1;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
-.cc-v{font-size:9.5px;color:var(--tx2);white-space:nowrap}
-.cc-m{font-size:10px;color:var(--tx2);font-weight:600}
-.cc-col.cur .cc-m{color:var(--tx)}
-.kv3 small{display:block;font-size:11px;margin-top:1px}
+.cc-card{overflow:hidden;background:radial-gradient(110% 80% at 100% 0%,color-mix(in srgb,var(--tint) 18%,transparent),transparent 60%),var(--surf)}
+.cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cc-lbl{display:block;font-size:12.5px;font-weight:600;color:var(--tx2)}
+.cc-big{display:block;font-family:var(--fd);font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.cc-big.pop{animation:ccPop .35s ease-out}
+.cc-sub{display:block;font-size:12.5px;color:var(--tx2);margin-top:2px}
+.cc-tot{text-align:right}.cc-tot span{display:block;font-size:11px;color:var(--tx2)}.cc-tot b{font-size:14px}
+.cchart{display:flex;gap:13px;overflow-x:auto;scrollbar-width:none;margin:18px -20px 0;padding:0 20px 4px}
+.cchart::-webkit-scrollbar{display:none}
+.cc-col{flex:0 0 26px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0}
+.cc-track{display:flex;align-items:flex-end;width:100%;height:150px;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.cc-b{display:block;width:100%;border-radius:10px;background:color-mix(in srgb,var(--tx) 16%,transparent);transform-origin:bottom;animation:ccGrow .7s cubic-bezier(.2,.9,.3,1.15) both;transition:background .2s}
+.cc-col.on .cc-b{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 40%,#fff),color-mix(in srgb,var(--tint) 75%,#fff));box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
+.cc-col:hover .cc-b{background:color-mix(in srgb,var(--tx) 26%,transparent)}
+.cc-m{font-size:11px;font-weight:600;color:var(--tx2)}
+.cc-col.on .cc-m{color:var(--tx);font-weight:800}
+.cc-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cc-foot span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}.cc-foot b{font-size:14px}
+@keyframes ccGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes ccPop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.cc-b,.cc-big.pop{animation:none}}
 .cofre-saq{margin-top:14px;display:inline-flex;align-items:center;gap:6px}
 .cofre-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .cofre-kv span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}
@@ -1553,15 +1566,21 @@ function initRoll(){const el=$('wroll');if(!el)return;
 A.cardTab=d=>{cardTab=d.v;render(true);};
 A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;render();};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
+function cardTint(c){const g=cardColor(c),m=g.match(/#[0-9a-fA-F]{6}|hsl\([^)]*\)/g)||[];return m[1]||m[0]||'var(--ac)';}
 function cardChart(c){
   const ks=keys().filter(k=>cmpKey(k,nowKey())>=0).slice(0,12);if(!ks.length)return '';
   const vals=ks.map(k=>({k,v:r2(sum([...data[k].d1,...data[k].d2].filter(d=>cardMatch(d.name,c))))}));
   const mx=Math.max(...vals.map(x=>x.v),0);if(mx<=0)return '';
-  const tot=r2(vals.reduce((a,x)=>a+x.v,0)),top=vals.reduce((a,x)=>x.v>a.v?x:a,vals[0]),ult=[...vals].reverse().find(x=>x.v>0);
-  return `<div class="sf sf-p" style="margin-top:12px"><div class="tl-h"><b>Faturas mês a mês</b><span class="chip n">${fmt(tot)}</span></div>
-    <div class="cchart">${vals.map(x=>`<div class="cc-col${x.k===cur?' cur':''}" title="${esc(longK(x.k))}: ${fmt(x.v)}"><span class="cc-v n">${x.v>0?kfmt(x.v):''}</span><span class="cc-b" style="height:${x.v>0?Math.max(x.v/mx*100,3):0}%"></span><span class="cc-m">${esc(x.k.slice(0,3).toLowerCase())}</span></div>`).join('')}</div>
-    <div class="kv3" style="margin-top:14px"><div><span>Maior</span><b class="n">${fmt(top.v)}</b><small class="dim">${esc(short(top.k))}</small></div><div><span>Média</span><b class="n">${fmt(r2(tot/vals.filter(x=>x.v>0).length))}</b></div><div><span>Última fatura</span><b class="n">${esc(short(ult.k))}</b></div></div></div>`;
+  const tot=r2(vals.reduce((a,x)=>a+x.v,0)),n=vals.filter(x=>x.v>0).length,sel=vals.find(x=>x.v>0)||vals[0],ult=[...vals].reverse().find(x=>x.v>0);
+  const tint=cardTint(c);
+  return `<div class="sf sf-p cc-card" style="--tint:${tint};margin-top:12px">
+    <div class="cc-head"><div><span class="cc-lbl">Faturas mês a mês</span><b class="n cc-big" id="cc-big">${fmt(sel.v)}</b><span class="cc-sub" id="cc-sub">fatura de ${esc(longK(sel.k).toLowerCase())}</span></div>
+      <div class="cc-tot"><span>Total</span><b class="n">${fmt(tot)}</b></div></div>
+    <div class="cchart" id="cchart">${vals.map((x,i)=>`<button class="cc-col${x.k===sel.k?' on':''}" data-a="ccPick" data-k="${esc(x.k)}" data-v="${x.v}"><span class="cc-track"><span class="cc-b" style="height:${x.v>0?Math.max(x.v/mx*100,4):0}%;animation-delay:${i*45}ms"></span></span><span class="cc-m">${esc(x.k.slice(0,3).toLowerCase())}</span></button>`).join('')}</div>
+    <div class="cc-foot"><div><span>Média</span><b class="n">${fmt(r2(tot/n))}</b></div><div><span>Meses com fatura</span><b class="n">${n}</b></div><div><span>Termina em</span><b class="n">${esc(short(ult.k))}</b></div></div></div>`;
 }
+A.ccPick=(d,el)=>{document.querySelectorAll('#cchart .cc-col').forEach(b=>b.classList.toggle('on',b===el));
+  const big=$('cc-big'),sub=$('cc-sub');if(big){big.textContent=fmt(num(d.v));big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop');}if(sub)sub.textContent=`fatura de ${longK(d.k).toLowerCase()}`;applyBlur();};
 function cardColor(c){
   const n=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const M=[['btg','#0B1F45','#22468F'],['picpay','#11C76F','#0A8F4E'],['infinit','#1B1B1F','#3C3C44'],['shopee','#FF6A3D','#E8412A'],['nubank','#9A2BE0','#6A0DAD'],['inter','#FF8A00','#E5486A'],['c6','#2A2A2E','#111114'],['itau','#FF7A00','#E05A00'],['mercado','#2D7FF9','#1450B8'],['santander','#EC1C24','#B3121A'],['caixa','#1C5DB0','#0E3D7A'],['bradesco','#CC092F','#8A061F']];
