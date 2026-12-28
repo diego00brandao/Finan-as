@@ -480,7 +480,7 @@ nav button{font-size:11px}
 .wc-kv b{font-size:12.5px;font-weight:700;white-space:nowrap}
 .wc-dots{display:flex;gap:6px;margin-top:18px}.wc-dots i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}.wc-dots i.on{background:#fff;border-color:#fff}
 .wdpick{display:flex;gap:6px;flex-wrap:wrap}.wdpick button{flex:1;min-width:40px;padding:9px 0;border-radius:12px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2)}.wdpick button.on{background:var(--ac);color:#fff}
-.wc-acts{display:flex;justify-content:center;gap:8px;margin:-4px 0 4px}
+.wc-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:-4px 0 4px}
 .wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
 .wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
 .wdots span.on{width:18px;background:var(--ac)}
@@ -1559,7 +1559,7 @@ V.cartoes=()=>{
   if(cardTab==='parc'&&pend)h+=`<div class="note w act" style="margin-top:16px"><span><b>${pl(pend,'parcela pronta','parcelas prontas')} para lançar.</b> Há meses novos que ainda não receberam as parcelas das compras.</span>
     <button class="btn pri sm" data-a="parcApply">Lançar nas faturas</button></div>`;
   if(cardTab==='cartoes'){
-  h+=`<div class="sec"><div class="sec-h"><h2>Meus cartões</h2><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>`;
+  h+=`<div class="sec"><div class="sec-h"><h2>Meus cartões</h2>${cards.list.length?'':'<button class="btn sm" data-a="cardOpen">Novo cartão</button>'}</div>`;
   if(cards.list.length){
     if(!cards.list.includes(cardSel))cardSel=cards.list[0];
     const face=(c,front)=>{
@@ -1578,7 +1578,7 @@ V.cartoes=()=>{
     const k=L>0&&uso>L?'bad':pct>=80?'war':'ok';
     h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}</div>
       <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
-      <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button></div>
+      <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>
     ${cardOpen?cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas mês a mês.</p>`}
     <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
