@@ -1579,7 +1579,7 @@ V.cartoes=()=>{
     h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}</div>
       <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
       <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button></div>
-    ${cardChart(c)}
+    ${cardOpen?cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas mês a mês.</p>`}
     <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
@@ -1602,7 +1602,7 @@ V.cartoes=()=>{
     </div><div id="sim-out" style="margin-top:14px"></div></div></div>`;
   return h;
 };
-AFTER.cartoes=()=>{ON.sim();initRoll();};
+AFTER.cartoes=()=>{ON.sim();initRoll('wroll',()=>cardSel,v=>{cardSel=v;cardOpen=false;});};
 function rollFx(el){const mid=el.scrollLeft+el.clientWidth/2;
   el.querySelectorAll('.wcard').forEach(c=>{const d=Math.max(-1.6,Math.min(1.6,(c.offsetLeft+c.offsetWidth/2-mid)/c.offsetWidth));const a=Math.abs(d);
     c.style.transform=`perspective(900px) rotateY(${-d*18}deg) scale(${1-a*.12})`;c.style.opacity=String(1-a*.35);});}
@@ -1622,7 +1622,8 @@ function rollTo(id,key){const el=$(id),c=el&&[...el.querySelectorAll('.wcard')].
 let divSel=null,sesSel=null,sesOpen=false;
 A.rollPick=d=>{if(d.roll==='sroll'&&d.card===sesSel){sesOpen=!sesOpen;render();if(sesOpen)setTimeout(()=>{const e=document.querySelector('.ses-det');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);return;}rollTo(d.roll,d.card);};
 A.cardTab=d=>{cardTab=d.v;render(true);};
-A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;render();};
+let cardOpen=false;
+A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;cardOpen=!cardOpen;const y=scrollY;render();window.scrollTo(0,y);if(cardOpen)setTimeout(()=>{const e=document.querySelector('.cc-card');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});},60);};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
 function cardTint(c){const g=cardColor(c),m=g.match(/#[0-9a-fA-F]{6}|hsl\([^)]*\)/g)||[];return m[1]||m[0]||'var(--ac)';}
 function cardChart(c){
