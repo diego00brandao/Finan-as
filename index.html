@@ -478,6 +478,7 @@ nav button{font-size:11px}
 .wroll .wc-l{margin-top:26px}
 .wc-kv small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-bottom:2px}
 .wc-kv b{font-size:12.5px;font-weight:700;white-space:nowrap}
+.wc-dots{display:flex;gap:6px;margin-top:18px}.wc-dots i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}.wc-dots i.on{background:#fff;border-color:#fff}
 .wc-acts{display:flex;justify-content:center;gap:8px;margin:-4px 0 4px}
 .wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
 .wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
@@ -1602,16 +1603,19 @@ function rollFx(el){const mid=el.scrollLeft+el.clientWidth/2;
     c.style.transform=`perspective(900px) rotateY(${-d*18}deg) scale(${1-a*.12})`;c.style.opacity=String(1-a*.35);});}
 function rollNear(el){const mid=el.scrollLeft+el.clientWidth/2;let best=null,bd=1e9;
   el.querySelectorAll('.wcard').forEach(c=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c;}});return best;}
-function initRoll(){const el=$('wroll');if(!el)return;
-  const sel=[...el.querySelectorAll('.wcard')].find(c=>c.dataset.card===cardSel);
+function initRoll(id='wroll',getSel=()=>cardSel,setSel=v=>{cardSel=v;}){const el=$(id);if(!el)return;
+  const sel=[...el.querySelectorAll('.wcard')].find(c=>c.dataset.card===getSel());
   if(sel)el.scrollLeft=sel.offsetLeft-(el.clientWidth-sel.offsetWidth)/2;
   rollFx(el);let raf=0,t=0;
   el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;rollFx(el);});
-    clearTimeout(t);t=setTimeout(()=>{const n=rollNear(el);if(n&&n.dataset.card!==cardSel){cardSel=n.dataset.card;const y=scrollY;render();window.scrollTo(0,y);}},160);},{passive:true});
+    clearTimeout(t);t=setTimeout(()=>{const n=rollNear(el);if(n&&n.dataset.card!==getSel()){setSel(n.dataset.card);const y=scrollY;render();window.scrollTo(0,y);}},160);},{passive:true});
   el.addEventListener('wheel',e=>{const dl=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(!dl)return;e.preventDefault();
     const cs=[...el.querySelectorAll('.wcard')],i=cs.indexOf(rollNear(el)),j=Math.max(0,Math.min(cs.length-1,i+(dl>0?1:-1)));
     if(el._wl&&Date.now()-el._wl<350)return;el._wl=Date.now();const c=cs[j];el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});},{passive:false});
 }
+function rollTo(id,key){const el=$(id),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===key);if(el&&c){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return true;}return false;}
+let divSel=null,sesSel=null;
+A.rollPick=d=>{rollTo(d.roll,d.card);};
 A.cardTab=d=>{cardTab=d.v;render(true);};
 A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;render();};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
@@ -1867,15 +1871,21 @@ function planDividas(){
   const saldo=r2(at.reduce((s,d)=>s+saldoDevedor(d),0)),mensal=r2(at.reduce((s,d)=>s+d.parcela,0)),nominal=r2(at.reduce((s,d)=>s+d.parcela*(d.parcelas-d.pagas),0));
   const topo=planning.dividas.length?`<div class="sf tot" style="margin-top:16px"><span>Total em dívidas hoje</span><b class="n">${fmt(saldo)}</b>
     <div class="two"><div><span>Parcelas por mês</span><b class="n">${fmt(mensal)}</b></div><div><span>Pagando até o fim</span><b class="n">${fmt(nominal)}</b></div></div></div>`:'';
-  return topo+histBar()+`<div class="sec"><div class="sec-h"><h2>Dívidas</h2><button class="btn pri sm" data-a="divOpen">Nova dívida</button></div>`
-  +(planning.dividas.length?`<div class="grid2">`+planning.dividas.map((d,i)=>{
-    const rest=Math.max(d.parcelas-d.pagas,0),pct=d.parcelas?d.pagas/d.parcelas*100:0;
-    return `<div class="sf sf-p"><div class="tl-h"><b>${esc(d.name)}</b><span class="chip ${rest?'':'ok'}">${rest?`${d.pagas} de ${d.parcelas} pagas`:'Quitada'}</span></div>
-      <div class="two"><div><span>Saldo devedor</span><b class="n">${fmt(saldoDevedor(d))}</b></div><div><span>Parcela</span><b class="n">${fmt(d.parcela)}</b></div></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <p class="hint" style="margin-top:8px">${rest?`Pagando uma por mês, termina em ${longK(shift(nowKey(),rest-1)).toLowerCase()}`:'Nada mais a pagar'}${d.taxa>0?`. Juros de ${String(d.taxa).replace('.',',')}% ao mês`:''}.</p>
-      <div class="tl-a">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button></div></div>`;}).join('')+`</div>`
-  :`<div class="sf"><div class="empty"><b>Nenhuma dívida cadastrada</b>Com a taxa de juros preenchida, o app mostra o saldo devedor real e simula a antecipação de parcelas.</div></div>`)+`</div>`;
+  let h=topo+histBar()+`<div class="sec"><div class="sec-h"><h2>Dívidas</h2><button class="btn pri sm" data-a="divOpen">Nova dívida</button></div>`;
+  if(!planning.dividas.length)return h+`<div class="sf"><div class="empty"><b>Nenhuma dívida cadastrada</b>Com a taxa de juros preenchida, o app mostra o saldo devedor real e simula a antecipação de parcelas.</div></div></div>`;
+  const ids=planning.dividas.map((d,i)=>d.id||('i'+i));
+  if(!ids.includes(divSel))divSel=ids[0];
+  const faces=planning.dividas.map((d,i)=>{const rest=Math.max(d.parcelas-d.pagas,0),pct=d.parcelas?d.pagas/d.parcelas*100:0;
+    return `<button class="wcard" style="background:${cardColor(d.name)}" data-a="rollPick" data-roll="droll" data-card="${esc(ids[i])}" aria-label="Dívida ${esc(d.name)}">
+      <span class="wc-top"><b style="font-size:20px">${esc(d.name)}</b><span class="wc-pill">${rest?`${d.pagas} de ${d.parcelas}`:'Quitada'}</span></span>
+      <span class="wc-l">Saldo devedor</span><span class="wc-v n">${fmt(saldoDevedor(d))}</span>
+      <span class="wc-bar"><i style="width:${pct}%"></i></span>
+      <span class="wc-kv"><span><small>Parcela</small><b class="n">${fmt(d.parcela)}</b></span><span><small>Faltam</small><b class="n">${rest}</b></span><span><small>Termina</small><b class="n">${rest?esc(short(shift(nowKey(),rest-1))):'—'}</b></span></span></button>`;}).join('');
+  const i=ids.indexOf(divSel),d=planning.dividas[i],rest=Math.max(d.parcelas-d.pagas,0);
+  h+=`<div class="wroll" id="droll">${faces}</div><div class="wdots">${ids.map(x=>`<span class="${x===divSel?'on':''}"></span>`).join('')}</div>
+    <div class="wc-acts">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button></div>
+    <p class="hint" style="text-align:center;margin:10px 8px 0">${rest?`Pagando uma por mês, termina em ${longK(shift(nowKey(),rest-1)).toLowerCase()}. No fim terá pago <span class="n">${fmt(r2(d.parcela*rest))}</span>`:'Nada mais a pagar'}${d.taxa>0?`. Juros de ${String(d.taxa).replace('.',',')}% ao mês`:''}.</p></div>`;
+  return h;
 }
 function planReservas(){
   const total=r2(reservas.reduce((s,r)=>s+num(r.value)*r.months,0)),guard=r2(reservas.reduce((s,r)=>s+num(r.saved),0)),falta=Math.max(r2(total-guard),0),pct=total>0?Math.min(guard/total*100,100):0;
@@ -1901,7 +1911,7 @@ V.planos=()=>{
     <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${l}</button>`).join('')}</div>`
     +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:()=>`<div style="margin-top:14px">${monthBar()}</div>`+cofreHTML()}[planTab]||planExtra)();
 };
-AFTER.planos=()=>dstHint();
+AFTER.planos=()=>{dstHint();initRoll('droll',()=>divSel,v=>{divSel=v;});};
 A.planTab=d=>{planTab=d.v;render(true);};
 A.extraOpen=d=>{
   const i=d.i!=null?+d.i:null,e=i!=null?data[cur]?.extras?.[i]:null;
@@ -2128,7 +2138,13 @@ function sesEst(){
 }
 function sesPag(){
   if(!sessionItems.length)return `<div class="sec"><div class="sf"><div class="empty"><b>Nenhum item ainda</b>Cadastre quem você paga por sessão (terapia, aulas) e de quantas em quantas sessões o pagamento fecha.<br><button class="btn pri sm" data-a="sesItem" style="margin-top:12px">Novo item</button></div></div></div>`;
-  return `<div class="sec">`+sessionItems.map(it=>{
+  if(!sessionItems.some(x=>x.id===sesSel))sesSel=(sessionItems.find(sesDue)||sessionItems[0]).id;
+  const faces=sessionItems.map(it=>{const n=(sessions[it.id]||[]).length,ult=(it.pays||[]).slice(-1)[0],due=n>=it.spp;
+    return `<button class="wcard" style="background:${cardColor(it.name)}" data-a="rollPick" data-roll="sroll" data-card="${esc(it.id)}" aria-label="${esc(it.name)}">
+      <span class="wc-top"><b style="font-size:19px">${esc(it.name)}</b><span class="wc-pill">${due?'Hora de pagar':`${Math.min(n,it.spp)} de ${it.spp}`}</span></span>
+      <span class="wc-dots">${Array.from({length:it.spp},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>
+      <span class="wc-l">Último pagamento</span><span class="wc-v n" style="font-size:24px">${ult?fmtDate(ult.date):'Nenhum ainda'}</span></button>`;}).join('');
+  return `<div class="sec"><div class="wroll" id="sroll">${faces}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+sessionItems.filter(x=>x.id===sesSel).map(it=>{
     const id=esc(it.id),spp=it.spp,all=sessions[it.id]||[],n=all.length,due=n>=spp,extra=Math.max(n-spp,0);
     const pays=it.pays||[],ult=pays[pays.length-1];
     const rows=all.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<div class="log-r"><b>${fmtDate(s.date)}</b><span>${i+1}ª deste ciclo${i+1===spp?', fecha o pagamento':''}</span>
@@ -2149,6 +2165,7 @@ function sesPag(){
       ${rows.length?`<div style="margin-top:12px">${rows.slice(0,4).join('')}${rows.length>4?`<details><summary style="padding:10px 2px">Ver as outras ${rows.length-4}</summary>${rows.slice(4).join('')}</details>`:''}</div>`:''}
     </div>`;}).join('')+`</div>`;
 }
+AFTER.sessoes=()=>initRoll('sroll',()=>sesSel,v=>{sesSel=v;});
 V.sessoes=()=>{
   const tn=tabNames();
   return `<div class="sec-h" style="margin-bottom:0"><div><h1>Sessões</h1><p class="lead">Pagamentos por sessão e agenda</p></div>
