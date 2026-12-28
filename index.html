@@ -1072,7 +1072,7 @@ function cycleHTML(c){
       <textarea class="in" id="nt-${c}" data-i="note" data-c="${c}" rows="2" placeholder="Algo para lembrar neste ciclo" aria-label="Anotação do ${CYCLES[c]}">${esc(note)}</textarea></details>
   </div>`;
 }
-V.mes=()=>monthBar()+`<div class="seg" style="margin-top:14px">${['d1','d2'].map(c=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${CYCLES[c]}</button>`).join('')}</div>`+cycleHTML(mesCiclo);
+V.mes=()=>`<div class="seg" style="margin-bottom:14px">${['d1','d2'].map(c=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${CYCLES[c]}</button>`).join('')}</div>`+monthBar()+cycleHTML(mesCiclo);
 A.mesCiclo=d=>{mesCiclo=d.v;render(true);};
 ON.note=(d,el)=>{ensure(cur)[d.c==='d1'?'note1':'note2']=el.value;save('data');};
 A.paid=d=>{const it=data[cur]?.[d.c]?.[+d.i];if(!it)return;it.paid=!it.paid;save('data');render();};
