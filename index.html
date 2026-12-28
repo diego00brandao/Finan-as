@@ -1619,8 +1619,8 @@ function initRoll(id='wroll',getSel=()=>cardSel,setSel=v=>{cardSel=v;}){const el
     if(el._wl&&Date.now()-el._wl<350)return;el._wl=Date.now();const c=cs[j];el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});},{passive:false});
 }
 function rollTo(id,key){const el=$(id),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===key);if(el&&c){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return true;}return false;}
-let divSel=null,sesSel=null;
-A.rollPick=d=>{rollTo(d.roll,d.card);};
+let divSel=null,sesSel=null,sesOpen=false;
+A.rollPick=d=>{if(d.roll==='sroll'&&d.card===sesSel){sesOpen=!sesOpen;render();if(sesOpen)setTimeout(()=>{const e=document.querySelector('.ses-det');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);return;}rollTo(d.roll,d.card);};
 A.cardTab=d=>{cardTab=d.v;render(true);};
 A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;render();};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
@@ -2149,12 +2149,12 @@ function sesPag(){
       <span class="wc-top"><b style="font-size:19px">${esc(it.name)}</b><span class="wc-pill">${due?'Hora de pagar':`${Math.min(n,it.spp)} de ${it.spp}`}</span></span>
       <span class="wc-dots">${Array.from({length:it.spp},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>
       <span class="wc-l">Último pagamento</span><span class="wc-v n" style="font-size:24px">${ult?fmtDate(ult.date):'Nenhum ainda'}</span></button>`;}).join('');
-  return `<div class="sec"><div class="wroll" id="sroll">${faces}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+sessionItems.filter(x=>x.id===sesSel).map(it=>{
+  return `<div class="sec"><div class="wroll" id="sroll">${faces}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+(sesOpen?'':`<p class="hint" style="text-align:center">Toque no card para registrar sessão ou ver o histórico.</p>`)+sessionItems.filter(x=>sesOpen&&x.id===sesSel).map(it=>{
     const id=esc(it.id),spp=it.spp,all=sessions[it.id]||[],n=all.length,due=n>=spp,extra=Math.max(n-spp,0);
     const pays=it.pays||[],ult=pays[pays.length-1];
     const rows=all.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<div class="log-r"><b>${fmtDate(s.date)}</b><span>${i+1}ª deste ciclo${i+1===spp?', fecha o pagamento':''}</span>
       <button class="ib sm" data-a="sesDel" data-id="${id}" data-i="${i}" aria-label="Excluir sessão de ${fmtDate(s.date)}">${svg(IC.trash,15)}</button></div>`);
-    return `<div class="sf sf-p">
+    return `<div class="sf sf-p ses-det">
       <div class="tl-h"><b>${esc(it.name)}</b><span style="display:flex;align-items:center;gap:4px">
         <span class="chip ${due?'bad':'info'}">${due?'Hora de pagar':`${n} de ${spp}`}</span>
         <button class="ib sm" data-a="sesItem" data-id="${id}" aria-label="Editar ${esc(it.name)}">${svg(IC.edit,16)}</button></span></div>
@@ -2170,7 +2170,7 @@ function sesPag(){
       ${rows.length?`<div style="margin-top:12px">${rows.slice(0,4).join('')}${rows.length>4?`<details><summary style="padding:10px 2px">Ver as outras ${rows.length-4}</summary>${rows.slice(4).join('')}</details>`:''}</div>`:''}
     </div>`;}).join('')+`</div>`;
 }
-AFTER.sessoes=()=>initRoll('sroll',()=>sesSel,v=>{sesSel=v;});
+AFTER.sessoes=()=>initRoll('sroll',()=>sesSel,v=>{sesSel=v;sesOpen=false;});
 V.sessoes=()=>{
   const tn=tabNames();
   return `<div class="sec-h" style="margin-bottom:0"><div><h1>Sessões</h1><p class="lead">Pagamentos por sessão e agenda</p></div>
