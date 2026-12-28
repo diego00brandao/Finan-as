@@ -2234,9 +2234,7 @@ function sesPag(){
       ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp,it.msg))}</div>
         <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn sm" data-a="sesItem" data-id="${id}" data-msg="1">Editar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
       :`<p class="hint" style="margin-top:12px">${it.venc?(vencPaid(it)?`Pago este mês. O próximo vence dia ${it.venc}.`:`Vence dia ${it.venc}.`):`${spp-n===1?'Falta':'Faltam'} ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.`}</p>`}
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <div style="flex:1;min-width:0">${dateField('dt-'+it.id,todayISO())}</div>
-        <button class="btn pri" data-a="sesAdd" data-id="${id}">Registrar sessão</button></div>
+      <div style="margin-top:14px">${dateField('dt-'+it.id,todayISO(),'Data da sessão')}<button class="btn pri" data-a="sesAdd" data-id="${id}" style="width:100%;margin-top:10px">Registrar sessão</button></div>
       ${rows.length?`<div style="margin-top:12px">${rows.slice(0,4).join('')}${rows.length>4?`<details><summary style="padding:10px 2px">Ver as outras ${rows.length-4}</summary>${rows.slice(4).join('')}</details>`:''}</div>`:''}
     </div>`;}).join('')+`</div>`;
 }
