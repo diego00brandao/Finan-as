@@ -511,6 +511,14 @@ nav button{font-size:11px}
 .opt.on{background:color-mix(in srgb,var(--ac) 12%,transparent)}
 .opt.on .opt-r{border-color:var(--ac);background:radial-gradient(circle,var(--ac) 0 5px,transparent 6px)}
 .opt-scroll{max-height:50vh;overflow:auto;margin-top:6px}
+.cchart{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:6px}
+.cc-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.cc-b{width:100%;max-width:22px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 70%,#fff),var(--ac));opacity:.85}
+.cc-col.cur .cc-b{opacity:1;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
+.cc-v{font-size:9.5px;color:var(--tx2);white-space:nowrap}
+.cc-m{font-size:10px;color:var(--tx2);font-weight:600}
+.cc-col.cur .cc-m{color:var(--tx)}
+.kv3 small{display:block;font-size:11px;margin-top:1px}
 .cofre-saq{margin-top:14px;display:inline-flex;align-items:center;gap:6px}
 .cofre-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .cofre-kv span{display:block;font-size:11px;color:var(--tx2);margin-bottom:3px}
@@ -1497,6 +1505,7 @@ V.cartoes=()=>{
       <div class="tl-a">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}
         <button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar':'Informar limite'}</button></div>
     </div>
+    ${cardChart(c)}
     <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
@@ -1522,6 +1531,16 @@ V.cartoes=()=>{
 AFTER.cartoes=()=>ON.sim();
 A.cardTab=d=>{cardTab=d.v;render(true);};
 A.cardPick=d=>{cardSel=d.card;render();};
+function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
+function cardChart(c){
+  const ks=keys().filter(k=>cmpKey(k,nowKey())>=0).slice(0,12);if(!ks.length)return '';
+  const vals=ks.map(k=>({k,v:r2(sum([...data[k].d1,...data[k].d2].filter(d=>cardMatch(d.name,c))))}));
+  const mx=Math.max(...vals.map(x=>x.v),0);if(mx<=0)return '';
+  const tot=r2(vals.reduce((a,x)=>a+x.v,0)),top=vals.reduce((a,x)=>x.v>a.v?x:a,vals[0]),ult=[...vals].reverse().find(x=>x.v>0);
+  return `<div class="sf sf-p" style="margin-top:12px"><div class="tl-h"><b>Faturas mês a mês</b><span class="chip n">${fmt(tot)}</span></div>
+    <div class="cchart">${vals.map(x=>`<div class="cc-col${x.k===cur?' cur':''}" title="${esc(longK(x.k))}: ${fmt(x.v)}"><span class="cc-v n">${x.v>0?kfmt(x.v):''}</span><span class="cc-b" style="height:${x.v>0?Math.max(x.v/mx*100,3):0}%"></span><span class="cc-m">${esc(x.k.slice(0,3).toLowerCase())}</span></div>`).join('')}</div>
+    <div class="kv3" style="margin-top:14px"><div><span>Maior</span><b class="n">${fmt(top.v)}</b><small class="dim">${esc(short(top.k))}</small></div><div><span>Média</span><b class="n">${fmt(r2(tot/vals.filter(x=>x.v>0).length))}</b></div><div><span>Última fatura</span><b class="n">${esc(short(ult.k))}</b></div></div></div>`;
+}
 function cardColor(c){
   const n=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const M=[['btg','#0B1F45','#22468F'],['picpay','#11C76F','#0A8F4E'],['infinit','#1B1B1F','#3C3C44'],['shopee','#FF6A3D','#E8412A'],['nubank','#9A2BE0','#6A0DAD'],['inter','#FF8A00','#E5486A'],['c6','#2A2A2E','#111114'],['itau','#FF7A00','#E05A00'],['mercado','#2D7FF9','#1450B8'],['santander','#EC1C24','#B3121A'],['caixa','#1C5DB0','#0E3D7A'],['bradesco','#CC092F','#8A061F']];
