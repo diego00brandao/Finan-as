@@ -603,7 +603,7 @@ const same=(a,b)=>String(a).toLowerCase().trim()===String(b).toLowerCase().trim(
 /* ── estado ── */
 let data={},sessions={},sessionItems=[],planning={metas:[],reserva:0,dividas:[]},reservas=[];
 let cards={list:[],limits:{},avulsos:{},parceladas:[]};
-let cardSel=null,cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
+let cardSel=null,cardTab='cartoes',cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
 
 /* ── normalização (mesmo formato de dados das versões anteriores) ── */
 const nItem=i=>({name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),paid:!!i?.paid});
@@ -1318,7 +1318,9 @@ V.cartoes=()=>{
   const pend=parcPendentes();
   const ativas=cards.parceladas.filter(p=>pagas(p)<p.n);
   const fut=keys().filter(k=>cmpKey(k,nowKey())>=0);
-  let h=`<h1>Cartões</h1><p class="lead">Limites, compras parceladas e simulação</p>`;
+  let h=`<h1>Cartões</h1><p class="lead">Limites, compras parceladas e simulação</p>
+    <div class="seg" style="margin-top:16px">${[['cartoes','Cartões'],['parc','Compras parceladas']].map(([k,l])=>`<button class="${cardTab===k?'on':''}" data-a="cardTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if(cardTab==='cartoes'){
   if(cards.list.length){
     const usado=r2(cards.list.reduce((s,c)=>s+cardUsage(c),0));
     const comLim=cards.list.filter(c=>num(cards.limits[c])>0);
@@ -1327,8 +1329,10 @@ V.cartoes=()=>{
     h+=`<div class="sf tot" style="margin-top:16px"><span>Total usado nos cartões</span><b class="n">${fmt(usado)}</b>
       <div class="two"><div><span>Limite somado</span><b class="n">${fmt(lim)}</b></div><div><span>Livre para usar</span><b class="n ok">${fmt(livre)}</b></div></div></div>`;
   }
-  if(pend)h+=`<div class="note w act" style="margin-top:16px"><span><b>${pl(pend,'parcela pronta','parcelas prontas')} para lançar.</b> Há meses novos que ainda não receberam as parcelas das compras.</span>
+  }
+  if(cardTab==='parc'&&pend)h+=`<div class="note w act" style="margin-top:16px"><span><b>${pl(pend,'parcela pronta','parcelas prontas')} para lançar.</b> Há meses novos que ainda não receberam as parcelas das compras.</span>
     <button class="btn pri sm" data-a="parcApply">Lançar nas faturas</button></div>`;
+  if(cardTab==='cartoes'){
   h+=`<div class="sec"><div class="sec-h"><h2>Meus cartões</h2><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>`;
   if(cards.list.length){
     if(!cards.list.includes(cardSel))cardSel=cards.list[0];
@@ -1356,6 +1360,7 @@ V.cartoes=()=>{
     <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
+  return h;}
   h+=`<div class="sec"><div class="sec-h"><h2>Compras parceladas</h2><button class="btn pri sm" data-a="parcOpen">Nova compra</button></div>`;
   if(ativas.length){
     const falta=r2(ativas.reduce((s,p)=>s+Math.max(p.n-pagas(p),0)*p.parcela,0));
@@ -1375,6 +1380,7 @@ V.cartoes=()=>{
   return h;
 };
 AFTER.cartoes=()=>ON.sim();
+A.cardTab=d=>{cardTab=d.v;render(true);};
 A.cardPick=d=>{cardSel=d.card;render();};
 function cardColor(c){
   const n=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
