@@ -1074,13 +1074,18 @@ function cycleHTML(c){
       <textarea class="in" id="nt-${c}" data-i="note" data-c="${c}" rows="2" placeholder="Algo para lembrar neste ciclo" aria-label="Anotação do ${CYCLES[c]}">${esc(note)}</textarea></details>
   </div>`;
 }
-V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2],['cofre','Cofrinho']].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+(mesCiclo==='cofre'?cofreHTML():cycleHTML(mesCiclo));
+V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2],['cofre','Cofrinho']].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+(mesCiclo==='cofre'?cofreMes():cycleHTML(mesCiclo));
 function cofreCfg(){return planning.cofre||(planning.cofre={pct:50,base:0});}
 function cofreRows(){
   const cf=cofreCfg();let acc=r2(cf.base);
   return keys().filter(k=>cmpKey(k,nowKey())>=0).map(k=>{
     const s=r2(totals(k).livre),g=s>0?r2(s*cf.pct/100):0;acc=r2(acc+g);
     return {k,s,g,livre:s>0?r2(s-g):0,acc};});
+}
+function cofreMes(){
+  const r=cofreRows().find(x=>x.k===cur);
+  if(!r)return `<div class="sf" style="margin-top:22px"><div class="empty"><b>Mês que já passou</b>O cofrinho conta do mês atual em diante.</div></div>`;
+  return `<div class="sf tot" style="margin-top:22px"><div class="two" style="border-top:none;padding-top:0;margin-top:0"><div><span>Sobra pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Vai pro cofrinho</span><b class="n ${r.g>0?'ok':''}">${fmt(r.g)}</b></div></div></div>`;
 }
 function cofreHTML(){
   const cf=cofreCfg(),rows=cofreRows(),r=rows.find(x=>x.k===cur),fim=rows[rows.length-1];
