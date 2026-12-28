@@ -640,7 +640,10 @@ nav button{font-size:11px}
 ══════════════════════════════════════════════════════════════════════════ */
 const VERSION=29;
 const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const CYCLES={d1:'Ciclo 01',d2:'Ciclo 15'};
+const lbl=(k,d)=>(typeof planning!=='undefined'&&planning?.labels?.[k])||d;
+const CYCLES={get d1(){return lbl('cyc.d1','Ciclo 01');},get d2(){return lbl('cyc.d2','Ciclo 15');}};
+function tabTap(key,def,active){if(active){A.lblOpen({key,def});return true;}return false;}
+
 const REC={d1:'rec01',d2:'rec15'};
 const DEFAULT_SESSION_ITEMS=[{id:'crys',name:'Terapia · Crysthian',spp:4},{id:'davi',name:'Terapia · Davi',spp:4},{id:'musica',name:'Música · Lucas',spp:4}];
 const K={data:'financas2026',sessions:'financas2026_sessions',sessionItems:'financas2026_session_items',
@@ -783,6 +786,7 @@ function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
 function nPlanning(raw){const o=raw&&typeof raw==='object'?raw:{};const cf=o.cofre&&typeof o.cofre==='object'?o.cofre:{};return{
   reserva:r2(o.reserva),
+  labels:(o.labels&&typeof o.labels==='object')?Object.fromEntries(Object.entries(o.labels).filter(([k,v])=>typeof v==='string'&&v.trim()).map(([k,v])=>[k,v.trim().slice(0,30)])):{},
   cores:(o.cores&&typeof o.cores==='object')?Object.fromEntries(Object.entries(o.cores).filter(([k,v])=>Number.isInteger(v)&&v>=0&&v<40)):{},
   cofre:{pct:Math.min(Math.max(parseInt(cf.pct,10)||50,0),100),base:r2(cf.base),saques:(Array.isArray(cf.saques)?cf.saques:[]).filter(q=>q&&typeof q.k==='string'&&num(q.value)>0).map(q=>({id:String(q.id||genId()),k:q.k,value:r2(q.value),tipo:String(q.tipo||'livre'),ref:String(q.ref||''),name:String(q.name||''),parc:parseInt(q.parc,10)||0}))},
   metas:(Array.isArray(o.metas)?o.metas:[]).map((m,i)=>({id:String(m?.id||('m'+i+'_'+String(m?.name??''))),name:String(m?.name??'Meta'),target:r2(m?.target),current:r2(m?.current),mensal:r2(m?.mensal)})),
@@ -1329,7 +1333,7 @@ A.cofreOpen=()=>{const cf=cofreCfg();
 A.cofreOk=()=>{const _sq=cofreCfg().saques;const b=pm(val('cf-base')),p=pint(val('cf-pct'));
   if(!Number.isFinite(p)||p<0||p>100){toast('A porcentagem vai de 0 a 100.','err');return;}
   planning.cofre={pct:p,base:Number.isFinite(b)?r2(b):0,saques:_sq};save('planning');closeSheet();render();toast('Cofrinho salvo.');};
-A.mesCiclo=d=>{mesCiclo=d.v;render(true);};
+A.mesCiclo=d=>{if(tabTap('cyc.'+d.v,d.v==='d1'?'Ciclo 01':'Ciclo 15',mesCiclo===d.v))return;mesCiclo=d.v;render(true);};
 ON.note=(d,el)=>{ensure(cur)[d.c==='d1'?'note1':'note2']=el.value;save('data');};
 A.paid=d=>{const it=data[cur]?.[d.c]?.[+d.i];if(!it)return;it.paid=!it.paid;save('data');
   const pos={};document.querySelectorAll('#view [data-rk]').forEach(e=>{pos[e.dataset.rk]=e.getBoundingClientRect().top;});
@@ -1589,7 +1593,7 @@ V.cartoes=()=>{
   const ativas=cards.parceladas.filter(p=>pagas(p)<p.n);
   const fut=keys().filter(k=>cmpKey(k,nowKey())>=0);
   let h=`<h1>Cartões</h1><p class="lead">Limites, compras parceladas e simulação</p>
-    <div class="seg" style="margin-top:16px">${[['cartoes','Cartões'],['parc','Compras parceladas']].map(([k,l])=>`<button class="${cardTab===k?'on':''}" data-a="cardTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    <div class="seg" style="margin-top:16px">${[['cartoes',lbl('card.cartoes','Cartões')],['parc',lbl('card.parc','Compras parceladas')]].map(([k,l])=>`<button class="${cardTab===k?'on':''}" data-a="cardTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   if(cardTab==='cartoes'){
   if(cards.list.length){
     const usado=r2(cards.list.reduce((s,c)=>s+cardUsage(c),0));
@@ -1663,7 +1667,7 @@ function initRoll(id='wroll',getSel=()=>cardSel,setSel=v=>{cardSel=v;}){const el
 function rollTo(id,key){const el=$(id),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===key);if(el&&c){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return true;}return false;}
 let divSel=null,sesSel=null,sesOpen=false,divShow=false;
 A.rollPick=d=>{if(d.roll==='droll'&&d.card===divSel){divShow=!divShow;const y=scrollY;render();window.scrollTo(0,y);return;}if(d.roll==='sroll'&&d.card===sesSel){sesOpen=!sesOpen;render();if(sesOpen)setTimeout(()=>{const e=document.querySelector('.ses-det');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);return;}rollTo(d.roll,d.card);};
-A.cardTab=d=>{cardTab=d.v;render(true);};
+A.cardTab=d=>{if(tabTap('card.'+d.v,d.v==='cartoes'?'Cartões':'Compras parceladas',cardTab===d.v))return;cardTab=d.v;render(true);};
 let cardOpen=false;
 A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;cardOpen=!cardOpen;const y=scrollY;render();window.scrollTo(0,y);if(cardOpen)setTimeout(()=>{const e=document.querySelector('.cc-card');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});},60);};
 function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'k':String(Math.round(v));}
@@ -1982,11 +1986,17 @@ function planReservas(){
 V.planos=()=>{
   const tabs=[['extra','Extra'],['cofre','Cofrinho'],['reservas','Reservas'],['dividas','Dívidas']];
   return `<h1>Planos</h1><p class="lead">Dinheiro extra, cofrinho, reservas e dívidas</p>
-    <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${l}</button>`).join('')}</div>`
+    <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${esc(lbl('plan.'+k,l))}</button>`).join('')}</div>`
     +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:()=>`<div style="margin-top:14px">${monthBar()}</div>`+cofreHTML()}[planTab]||planExtra)();
 };
 AFTER.planos=()=>{dstHint();initRoll('droll',()=>divSel,v=>{divSel=v;divShow=false;});};
-A.planTab=d=>{planTab=d.v;render(true);};
+A.lblOpen=d=>{const isSes=d.key.startsWith('ses.'),cur=isSes?tabNames()[d.key.slice(4)]:lbl(d.key,d.def);ctx.lbl=d;
+  sheet(head('Renomear',`Deixe em branco para voltar a "${esc(d.def)}".`)+`<div class="sh-b" data-enter="lblOk">${F('Nome','lb-nome',cur,'data-focus')}</div>`+acts('lblOk','Salvar'),{select:true});};
+A.lblOk=()=>{const d=ctx.lbl,v=val('lb-nome').trim().slice(0,30);
+  if(d.key.startsWith('ses.')){tabNames()[d.key.slice(4)]=v||d.def;save('sessions');}
+  else{planning.labels=planning.labels||{};if(v&&v!==d.def)planning.labels[d.key]=v;else delete planning.labels[d.key];save('planning');}
+  closeSheet();render();toast('Nome salvo.');};
+A.planTab=d=>{if(tabTap('plan.'+d.v,{extra:'Extra',cofre:'Cofrinho',reservas:'Reservas',dividas:'Dívidas'}[d.v]||d.v,planTab===d.v))return;planTab=d.v;render(true);};
 A.extraOpen=d=>{
   const i=d.i!=null?+d.i:null,e=i!=null?data[cur]?.extras?.[i]:null;
   if(e&&e.from)return;
@@ -2245,10 +2255,10 @@ V.sessoes=()=>{
 </div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:16px"><div class="seg wrap" style="flex:1;min-width:0">
       <button class="${sesTab==='pag'?'on':''}" data-a="sesTab" data-v="pag">${esc(tn.pag)}</button><button class="${sesTab==='est'?'on':''}" data-a="sesTab" data-v="est">${esc(tn.est)}</button></div>
-      <button class="ib" data-a="sesRename" aria-label="Renomear a aba aberta" title="Renomear a aba aberta">${svg(IC.edit,17)}</button></div>`
+</div>`
     +(sesTab==='est'?sesEst():sesPag());
 };
-A.sesTab=d=>{sesTab=d.v;render(true);};
+A.sesTab=d=>{if(tabTap('ses.'+d.v,d.v==='pag'?'Terapia e música':'Estética',sesTab===d.v))return;sesTab=d.v;render(true);};
 A.sesRename=()=>{
   const tn=tabNames();
   sheet(head('Renomear aba')+`<div class="sh-b" data-enter="sesRenameOk">${F('Nome da aba','tn-nome',tn[sesTab],'data-focus')}</div>`+acts('sesRenameOk','Salvar'),{select:true});
