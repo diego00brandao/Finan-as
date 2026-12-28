@@ -1580,7 +1580,6 @@ V.cartoes=()=>{
       <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
       <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="cardOpen">Novo cartão</button></div>
     ${cardOpen?cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas mês a mês.</p>`}
-    <p class="hint" style="margin:8px 4px 0">O valor em aberto soma as despesas não pagas, do mês atual em diante, que levam o nome do cartão (por exemplo "Fatura ${esc(cards.list[0])}").</p>`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
   return h;}
