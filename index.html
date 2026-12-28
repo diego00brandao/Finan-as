@@ -777,7 +777,7 @@ function nSessions(raw){const o={};if(raw&&typeof raw==='object'&&!Array.isArray
   o.tabNames={pag:String(tn.pag||'').trim()||'Terapia e música',est:String(tn.est||'').trim()||'Estética'};
   return o;}
 function nSessionItem(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',spp:Math.max(1,parseInt(i?.spp,10)||4),
-  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36),msg:typeof i?.msg==='string'?i.msg:'',dias:(Array.isArray(i?.dias)?i.dias:[]).map(Number).filter(n=>n>=0&&n<=6),hora:/^\d{2}:\d{2}$/.test(i?.hora||'')?i.hora:''};}
+  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36),msg:typeof i?.msg==='string'?i.msg:'',venc:Math.min(Math.max(parseInt(i?.venc,10)||0,0),31),dias:(Array.isArray(i?.dias)?i.dias:[]).map(Number).filter(n=>n>=0&&n<=6),hora:/^\d{2}:\d{2}$/.test(i?.hora||'')?i.hora:''};}
 function nSessionItems(raw){return Array.isArray(raw)?raw.map(nSessionItem):[];}
 function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),months:Math.max(1,parseInt(i?.months,10)||1),saved:r2(i?.saved)};}
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
@@ -938,7 +938,11 @@ function totals(k){
 }
 const zoneOf=p=>p<=70?{t:'Com folga',k:'ok'}:p<=85?{t:'Atenção',k:'war'}:p<=100?{t:'No limite',k:'war'}:{t:'Estourou',k:'bad'};
 const pickCur=()=>{const ks=keys(),now=nowKey();if(data[now])return now;return ks.find(k=>cmpKey(k,now)>0)||ks[ks.length-1]||now;};
-const sesDue=it=>(sessions[it.id]?.length||0)>=it.spp;
+const ymNow=()=>todayISO().slice(0,7);
+const vencPaid=it=>(it.pays||[]).some(p=>p.date.slice(0,7)===ymNow());
+const sesDue=it=>it.venc?(!vencPaid(it)&&new Date().getDate()>=it.venc):(sessions[it.id]?.length||0)>=it.spp;
+function vencNext(it){const t=new Date();let y=t.getFullYear(),m=t.getMonth();if(vencPaid(it)){m++;if(m>11){m=0;y++;}}
+  const last=new Date(y,m+1,0).getDate(),d=new Date(y,m,Math.min(it.venc,last));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 
 /* ══ INFRA DE TELA ══ */
 function renderNav(){
@@ -1184,12 +1188,13 @@ function agendaHTML(){
   const rec=[];const now=new Date();
   for(let k=0;k<=15;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     sessionItems.forEach(it=>{if((it.dias||[]).includes(d.getDay())){if(k===0&&it.hora){const [hh,mm]=it.hora.split(':').map(Number);if(now.getHours()*60+now.getMinutes()>hh*60+mm+60)return;}rec.push({date:iso,time:it.hora,desc:it.name,rec:true});}});}
+  sessionItems.filter(it=>it.venc&&!sesDue(it)).forEach(it=>{const iso=vencNext(it);if(iso>=hoje&&iso<=lim)rec.push({date:iso,time:'',desc:`Pagar ${it.name}`,rec:true});});
   evs.push(...rec);evs.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   if(!evs.length&&!due.length)return '';
   const dd=e=>Math.round((new Date(e.date+'T12:00')-new Date(hoje+'T12:00'))/864e5);
   const quando=n=>n===0?'Hoje':n===1?'Amanhã':`Em ${n} dias`;
   return `<div class="sec" style="margin-top:4px"><div class="sec-h"><h2>Compromissos</h2><button class="btn sm" data-a="go" data-t="sessoes">Ver tudo</button></div><div class="sf ag-list">`
-    +due.map(it=>`<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-ic war">${svg(IC.clock,17)}</span><span class="ag-t"><b>${esc(it.name)}</b><small>${it.spp} sessões feitas · hora de pagar</small></span><span class="chip war">Pagar</span></button>`).join('')
+    +due.map(it=>`<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-ic war">${svg(IC.clock,17)}</span><span class="ag-t"><b>${esc(it.name)}</b><small>${it.venc?`venceu dia ${it.venc} · hora de pagar`:`${it.spp} sessões feitas · hora de pagar`}</small></span><span class="chip war">Pagar</span></button>`).join('')
     +evs.map(e=>{const n=dd(e),d=new Date(e.date+'T12:00');return `<button class="ag-row" data-a="go" data-t="sessoes"><span class="ag-date${n<=1?' soon':''}"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${esc(MONTHS[d.getMonth()].slice(0,3).toLowerCase())}</small></span><span class="ag-t"><b>${esc(e.desc)}</b><small>${esc(estWhen(e))}</small></span><span class="chip ${n<=1?'info':''}">${quando(n)}</span></button>`;}).join('')
     +`</div></div>`;
 }
@@ -1617,8 +1622,7 @@ V.cartoes=()=>{
     const k=L>0&&uso>L?'bad':pct>=80?'war':'ok';
     h+=`<div class="wroll" id="wroll">${cards.list.map(x=>face(x,true)).join('')}${addCard('cardOpen','Novo cartão')}</div>
       <div class="wdots">${cards.list.map(x=>`<span class="${x===c?'on':''}"></span>`).join('')}</div>
-      <div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="colorOpen" data-kind="card" data-key="${esc(c)}" data-name="${esc(c)}">Cor</button></div>
-    ${cardOpen?cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas mês a mês.</p>`}`;
+    ${cardOpen?`<div class="wc-acts">${det.meses.length||det.semMes?`<button class="btn sm" data-a="cardMonths" data-card="${esc(c)}">Ver por mês</button>`:''}<button class="btn sm" data-a="cardOpen" data-card="${esc(c)}">${L>0?'Editar cartão':'Informar limite'}</button><button class="btn sm" data-a="colorOpen" data-kind="card" data-key="${esc(c)}" data-name="${esc(c)}">Cor</button></div>`+cardChart(c):`<p class="hint" style="text-align:center;margin-top:10px">Toque no card para ver as faturas e as opções.</p>`}`;
   }else h+=`<div class="sf"><div class="empty"><b>Nenhum cartão cadastrado</b>Cadastre com o mesmo nome que você usa nas despesas. É por ele que o app soma o que já foi gasto.</div></div>`;
   h+=`</div>`;
   return h;}
@@ -1657,8 +1661,8 @@ function initRoll(id='wroll',getSel=()=>cardSel,setSel=v=>{cardSel=v;}){const el
     if(el._wl&&Date.now()-el._wl<350)return;el._wl=Date.now();const c=cs[j];el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});},{passive:false});
 }
 function rollTo(id,key){const el=$(id),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===key);if(el&&c){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return true;}return false;}
-let divSel=null,sesSel=null,sesOpen=false;
-A.rollPick=d=>{if(d.roll==='sroll'&&d.card===sesSel){sesOpen=!sesOpen;render();if(sesOpen)setTimeout(()=>{const e=document.querySelector('.ses-det');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);return;}rollTo(d.roll,d.card);};
+let divSel=null,sesSel=null,sesOpen=false,divShow=false;
+A.rollPick=d=>{if(d.roll==='droll'&&d.card===divSel){divShow=!divShow;const y=scrollY;render();window.scrollTo(0,y);return;}if(d.roll==='sroll'&&d.card===sesSel){sesOpen=!sesOpen;render();if(sesOpen)setTimeout(()=>{const e=document.querySelector('.ses-det');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);return;}rollTo(d.roll,d.card);};
 A.cardTab=d=>{cardTab=d.v;render(true);};
 let cardOpen=false;
 A.cardPick=d=>{const el=$('wroll'),c=el&&[...el.querySelectorAll('.wcard')].find(x=>x.dataset.card===d.card);if(el&&c&&d.card!==cardSel){el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.offsetWidth)/2,behavior:'smooth'});return;}cardSel=d.card;cardOpen=!cardOpen;const y=scrollY;render();window.scrollTo(0,y);if(cardOpen)setTimeout(()=>{const e=document.querySelector('.cc-card');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});},60);};
@@ -1953,8 +1957,8 @@ function planDividas(){
       <span class="wc-kv"><span><small>Parcela</small><b class="n">${fmt(d.parcela)}</b></span><span><small>Faltam</small><b class="n">${rest}</b></span><span><small>Termina</small><b class="n">${rest?esc(short(shift(nowKey(),rest-1))):'—'}</b></span></span></button>`;}).join('');
   const i=ids.indexOf(divSel),d=planning.dividas[i],rest=Math.max(d.parcelas-d.pagas,0);
   h+=`<div class="wroll" id="droll">${faces}${addCard('divOpen','Nova dívida')}</div><div class="wdots">${ids.map(x=>`<span class="${x===divSel?'on':''}"></span>`).join('')}</div>
-    <div class="wc-acts">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button><button class="btn sm" data-a="colorOpen" data-kind="div" data-key="${esc(divSel)}" data-name="${esc(d.name)}">Cor</button></div>
-    <p class="hint" style="text-align:center;margin:10px 8px 0">${rest?`Pagando uma por mês, termina em ${longK(shift(nowKey(),rest-1)).toLowerCase()}. No fim terá pago <span class="n">${fmt(r2(d.parcela*rest))}</span>`:'Nada mais a pagar'}${d.taxa>0?`. Juros de ${String(d.taxa).replace('.',',')}% ao mês`:''}.</p></div>`;
+    ${divShow?`<div class="wc-acts">${rest?`<button class="btn pri sm" data-a="divPay" data-i="${i}">Paguei uma parcela</button>`:''}<button class="btn sm" data-a="divOpen" data-i="${i}">Editar e simular</button><button class="btn sm" data-a="colorOpen" data-kind="div" data-key="${esc(divSel)}" data-name="${esc(d.name)}">Cor</button></div>
+    <p class="hint" style="text-align:center;margin:10px 8px 0">${rest?`Pagando uma por mês, termina em ${longK(shift(nowKey(),rest-1)).toLowerCase()}. No fim terá pago <span class="n">${fmt(r2(d.parcela*rest))}</span>`:'Nada mais a pagar'}${d.taxa>0?`. Juros de ${String(d.taxa).replace('.',',')}% ao mês`:''}.</p>`:`<p class="hint" style="text-align:center">Toque no card para pagar, editar ou simular.</p>`}</div>`;
   return h;
 }
 function planReservas(){
@@ -1981,7 +1985,7 @@ V.planos=()=>{
     <div class="seg" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${planTab===k?'on':''}" data-a="planTab" data-v="${k}">${l}</button>`).join('')}</div>`
     +({extra:planExtra,dividas:planDividas,reservas:planReservas,cofre:()=>`<div style="margin-top:14px">${monthBar()}</div>`+cofreHTML()}[planTab]||planExtra)();
 };
-AFTER.planos=()=>{dstHint();initRoll('droll',()=>divSel,v=>{divSel=v;});};
+AFTER.planos=()=>{dstHint();initRoll('droll',()=>divSel,v=>{divSel=v;divShow=false;});};
 A.planTab=d=>{planTab=d.v;render(true);};
 A.extraOpen=d=>{
   const i=d.i!=null?+d.i:null,e=i!=null?data[cur]?.extras?.[i]:null;
@@ -2209,14 +2213,14 @@ function sesEst(){
 function sesPag(){
   if(!sessionItems.length)return `<div class="sec"><div class="sf"><div class="empty"><b>Nenhum item ainda</b>Cadastre quem você paga por sessão (terapia, aulas) e de quantas em quantas sessões o pagamento fecha.<br><button class="btn pri sm" data-a="sesItem" style="margin-top:12px">Novo item</button></div></div></div>`;
   if(!sessionItems.some(x=>x.id===sesSel))sesSel=(sessionItems.find(sesDue)||sessionItems[0]).id;
-  const faces=sessionItems.map(it=>{const n=(sessions[it.id]||[]).length,ult=(it.pays||[]).slice(-1)[0],due=n>=it.spp;
+  const faces=sessionItems.map(it=>{const n=(sessions[it.id]||[]).length,ult=(it.pays||[]).slice(-1)[0],due=sesDue(it);
     return `<button class="wcard" style="background:${colorOf('ses',it.id,sessionItems.indexOf(it))}" data-a="rollPick" data-roll="sroll" data-card="${esc(it.id)}" aria-label="${esc(it.name)}">
-      <span class="wc-top"><b style="font-size:19px">${esc(it.name)}</b><span class="wc-pill">${due?'Hora de pagar':`${Math.min(n,it.spp)} de ${it.spp}`}</span></span>
+      <span class="wc-top"><b style="font-size:19px">${esc(it.name)}</b><span class="wc-pill">${it.venc?(sesDue(it)?'Hora de pagar':vencPaid(it)?'Pago este mês':`Vence dia ${it.venc}`):due?'Hora de pagar':`${Math.min(n,it.spp)} de ${it.spp}`}</span></span>
       <span class="wc-dots">${Array.from({length:it.spp},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>
       <span class="wc-l">Último pagamento</span><span class="wc-v n" style="font-size:24px">${ult?fmtDate(ult.date):'Nenhum ainda'}</span></button>`;}).join('');
   const si=sessionItems.find(x=>x.id===sesSel);
-  return `<div class="sec"><div class="wroll" id="sroll">${faces}${addCard('sesItem','Novo item')}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+`<div class="wc-acts"><button class="btn sm" data-a="rollPick" data-roll="sroll" data-card="${esc(sesSel)}">${sesOpen?'Fechar':'Registrar sessão'}</button><button class="btn sm" data-a="sesPayOld" data-id="${esc(sesSel)}">Lançar pagamento</button><button class="btn sm" data-a="sesItem" data-id="${esc(sesSel)}">Editar</button><button class="btn sm" data-a="colorOpen" data-kind="ses" data-key="${esc(sesSel)}" data-name="${esc(si.name)}">Cor</button></div>`+sessionItems.filter(x=>sesOpen&&x.id===sesSel).map(it=>{
-    const id=esc(it.id),spp=it.spp,all=sessions[it.id]||[],n=all.length,due=n>=spp,extra=Math.max(n-spp,0);
+  return `<div class="sec"><div class="wroll" id="sroll">${faces}${addCard('sesItem','Novo item')}</div><div class="wdots">${sessionItems.map(x=>`<span class="${x.id===sesSel?'on':''}"></span>`).join('')}</div>`+(sesOpen?'':`<p class="hint" style="text-align:center">Toque no card para registrar sessão, lançar pagamento ou editar.</p>`)+(!sesOpen?'':`<div class="wc-acts"><button class="btn sm" data-a="sesPayOld" data-id="${esc(sesSel)}">Lançar pagamento</button><button class="btn sm" data-a="sesItem" data-id="${esc(sesSel)}">Editar</button><button class="btn sm" data-a="colorOpen" data-kind="ses" data-key="${esc(sesSel)}" data-name="${esc(si.name)}">Cor</button></div>`)+sessionItems.filter(x=>sesOpen&&x.id===sesSel).map(it=>{
+    const id=esc(it.id),spp=it.spp,all=sessions[it.id]||[],n=all.length,due=sesDue(it),extra=it.venc?0:Math.max(n-spp,0);
     const pays=it.pays||[],ult=pays[pays.length-1];
     const rows=all.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<div class="log-r"><b>${fmtDate(s.date)}</b><span>${i+1}ª deste ciclo${i+1===spp?', fecha o pagamento':''}</span>
       <button class="ib sm" data-a="sesDel" data-id="${id}" data-i="${i}" aria-label="Excluir sessão de ${fmtDate(s.date)}">${svg(IC.trash,15)}</button></div>`);
@@ -2229,7 +2233,7 @@ function sesPag(){
       <div class="dots">${Array.from({length:spp},(_,i)=>`<span class="dot ${i<n?'on':''} ${i===spp-1?'pay':''}">${i+1}</span>`).join('')}${extra?`<span class="chip">+${extra} do próximo ciclo</span>`:''}</div>
       ${due?`<div class="msg" style="margin-top:14px">${esc(sessionMsg(it.name,spp,it.msg))}</div>
         <div class="tl-a"><button class="btn sm" data-a="sesCopy" data-id="${id}">Copiar mensagem</button><button class="btn sm" data-a="sesItem" data-id="${id}" data-msg="1">Editar mensagem</button><button class="btn pri sm" data-a="sesPay" data-id="${id}">Confirmar pagamento</button></div>`
-      :`<p class="hint" style="margin-top:12px">${spp-n===1?'Falta':'Faltam'} ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.</p>`}
+      :`<p class="hint" style="margin-top:12px">${it.venc?(vencPaid(it)?`Pago este mês. O próximo vence dia ${it.venc}.`:`Vence dia ${it.venc}.`):`${spp-n===1?'Falta':'Faltam'} ${pl(spp-n,'sessão','sessões')} para o próximo pagamento.`}</p>`}
       <div style="display:flex;gap:8px;margin-top:14px">
         <div style="flex:1;min-width:0">${dateField('dt-'+it.id,todayISO())}</div>
         <button class="btn pri" data-a="sesAdd" data-id="${id}">Registrar sessão</button></div>
@@ -2256,6 +2260,8 @@ A.sesItem=d=>{
   const it=d.id?sessionItems.find(s=>s.id===d.id):null;ctx.ses=it?it.id:null;
   sheet(head(it?'Editar item':'Novo item de sessões','Quem você paga por sessão e de quantas em quantas sessões o pagamento fecha.')+`<div class="sh-b fg" data-enter="sesItemOk">
     ${F('Nome','si-nome',it?.name||'',`placeholder="Ex.: Fisioterapia" ${it?'':'data-focus'}`)}${FI('Sessões por pagamento','si-spp',it?.spp||4)}
+    ${chipField('Vencimento','si-venc',[{v:'0',l:'Por sessões'},...Array.from({length:31},(_,i)=>({v:String(i+1),l:'Dia '+(i+1)}))],String(it?.venc||0))}
+    <p class="hint">Escolha um dia se o pagamento é fixo todo mês (ex.: dia 5). "Por sessões" avisa quando completar as sessões.</p>
     <div class="fd"><span>Dias da semana</span><div class="wdpick" id="si-dias">${WD.map((w,n)=>`<button type="button" class="${(it?.dias||[]).includes(n)?'on':''}" data-a="wdTog" data-n="${n}">${w}</button>`).join('')}</div></div>
     <div class="fd"><span>Horário</span><input type="hidden" id="si-hora" value="${esc(it?.hora||'')}"><div class="hrpick" id="si-hrs">${['',...Array.from({length:33},(_,i)=>{const m=360+i*30;return String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');})].map(h=>`<button type="button" class="${(it?.hora||'')===h?'on':''}" data-a="hrPick" data-h="${h}">${h?h.replace(':00','h').replace(':30','h30'):'Sem horário'}</button>`).join('')}</div></div>
     <p class="hint">Com os dias marcados, o app mostra as próximas sessões no Início.</p>
@@ -2273,9 +2279,9 @@ A.sesItemOk=()=>{
   const it=sessionItems.find(s=>s.id===ctx.ses);
   let msg=($('si-msg')?.value??'').trim();
   if(msg&&msg===sessionMsg(name,spp))msg='';
-  const dias=[...document.querySelectorAll('#si-dias button.on')].map(b=>+b.dataset.n),hora=val('si-hora')||'';
-  if(it)Object.assign(it,{name,spp,msg,dias,hora});
-  else{const id=genId();sessionItems.push({id,name,spp,pays:[],msg,dias,hora});sessions[id]=[];save('sessions');}
+  const dias=[...document.querySelectorAll('#si-dias button.on')].map(b=>+b.dataset.n),hora=val('si-hora')||'',venc=parseInt(val('si-venc'),10)||0;
+  if(it)Object.assign(it,{name,spp,msg,dias,hora,venc});
+  else{const id=genId();sessionItems.push({id,name,spp,pays:[],msg,dias,hora,venc});sessions[id]=[];save('sessions');}
   save('sessionItems');closeSheet();render();toast(it?'Item salvo.':'Item adicionado.');
 };
 A.sesItemDel=async()=>{
@@ -2316,9 +2322,9 @@ A.sesPayOldOk=()=>{const it=sessionItems.find(x=>x.id===ctx.ses);if(!it)return;c
   it.pays=[...(it.pays||[]),{date:dt,n}].sort((a,b)=>a.date.localeCompare(b.date)).slice(-36);save('sessionItems');closeSheet();render();toast(`Pagamento de ${fmtDate(dt)} lançado.`);};
 A.sesPay=async d=>{
   const it=sessionItems.find(s=>s.id===d.id);if(!it)return;
-  const all=sessions[it.id]||[];if(all.length<it.spp)return;
-  if(!await ask({title:`Confirmar o pagamento de ${it.name}?`,text:`As ${it.spp} sessões mais antigas saem da lista e um novo ciclo começa.`,ok:'Confirmar pagamento'}))return;
-  sessions[it.id]=all.slice(it.spp);
+  const all=sessions[it.id]||[];if(!it.venc&&all.length<it.spp)return;
+  if(!await ask({title:`Confirmar o pagamento de ${it.name}?`,text:it.venc?`Fica registrado o pagamento deste mês. O próximo vence dia ${it.venc}.`:`As ${it.spp} sessões mais antigas saem da lista e um novo ciclo começa.`,ok:'Confirmar pagamento'}))return;
+  sessions[it.id]=it.venc?[]:all.slice(it.spp);
   it.pays=[...(it.pays||[]),{date:todayISO(),n:it.spp}].slice(-36);
   save('sessions');save('sessionItems');render();toast(`Pagamento de ${it.name} confirmado.`);
 };
