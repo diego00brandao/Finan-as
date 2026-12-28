@@ -485,7 +485,15 @@ nav button{font-size:11px}
 .lastpay{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:9px 12px;border-radius:14px;background:var(--surf2);font-size:13px;color:var(--tx2)}
 .lastpay b{color:var(--tx);font-weight:700}
 .payhist{margin:-4px 0 12px}.payhist summary{padding:4px 2px 8px;font-size:13px}
-.cofre-hero{margin-top:16px;padding:20px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--ok) 22%,var(--surf)),var(--surf));border:1px solid var(--line)}
+.cofre-hero{--hc:var(--ok);position:relative;overflow:hidden;isolation:isolate;margin-top:16px;padding:20px;border-radius:26px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--hc) 34%,transparent),transparent 60%),radial-gradient(80% 70% at 0% 100%,color-mix(in srgb,var(--hc) 16%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--hc) 14%,var(--surf)),var(--surf));border:1px solid color-mix(in srgb,var(--hc) 28%,var(--line))}
+.cofre-hero.res{--hc:var(--ac)}
+.cofre-hero::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(color-mix(in srgb,var(--hc) 30%,transparent) 1px,transparent 1.4px);background-size:14px 14px;-webkit-mask-image:linear-gradient(200deg,#000 0%,transparent 55%);mask-image:linear-gradient(200deg,#000 0%,transparent 55%);opacity:.7}
+.cofre-hero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;z-index:-1;border:1px solid color-mix(in srgb,var(--hc) 30%,transparent);box-shadow:0 0 0 22px color-mix(in srgb,var(--hc) 6%,transparent),0 0 0 46px color-mix(in srgb,var(--hc) 4%,transparent)}
+.hero-ic{position:absolute;right:20px;bottom:86px;width:54px;height:54px;color:color-mix(in srgb,var(--hc) 55%,transparent);opacity:.55;z-index:-1}
+.hero-ic svg{width:100%;height:100%}
+.hero-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--hc) 14%,var(--surf2));overflow:hidden;margin:14px 0 2px}
+.hero-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 60%,#fff),var(--hc))}
+.cofre-row .cr-bar.res i{background:var(--ac)}
 .cofre-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--tx2);font-weight:600}
 .cofre-top .ib{width:34px;height:34px}
 .cofre-big{display:block;font-size:36px;font-weight:800;letter-spacing:-.02em;margin:2px 0 10px}
@@ -496,6 +504,12 @@ nav button{font-size:11px}
 .cofre-row:last-child{border-bottom:none}
 .cofre-row.cur{background:var(--ac-soft)}
 .cr-m{font-weight:700}
+.res-row{display:block;width:100%;padding:14px 15px;border-bottom:1px solid var(--line);text-align:left}
+.res-row:last-child{border-bottom:none}
+.rr-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.rr-n{flex:1;min-width:0}.rr-n b{display:block;font-size:14px;font-weight:700}.rr-n small,.rr-v small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.rr-v{text-align:right;white-space:nowrap}.rr-v b{font-size:14px}
+.res-row .cr-bar{display:block}
 .cr-bar{height:6px;border-radius:99px;background:var(--surf2);overflow:hidden}
 .cr-bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}
 .cr-g{text-align:right;color:var(--tx2)}
@@ -579,6 +593,8 @@ const sum=a=>r2(a.reduce((s,i)=>s+num(i.value),0));
 const pl=(n,um,varios)=>`${n} ${n===1?um:varios}`;
 const svg=(p,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC={
+  piggy:'<path d="M19 10c.8.4 1.5 1.2 1.8 2H22v3h-1.6a6 6 0 0 1-2.4 2.6V20h-3v-1.5h-4V20H8v-2.6A6.5 6.5 0 0 1 5 12c0-3.3 3.1-6 7-6 1.4 0 2.6.3 3.7.9L18 5v5z"/><circle cx="15.5" cy="11" r=".6"/>',
+  house:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   check:'<polyline points="4.5 12.5 9.5 17 19.5 6.5" stroke-width="2.6"/>',
   alert:'<path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".7" fill="currentColor"/>',
@@ -1119,6 +1135,7 @@ function cofreHTML(){
   if(!r)h+=`<div class="sf" style="margin-top:16px"><div class="empty"><b>Mês que já passou</b>O cofrinho conta do mês atual em diante.</div></div>`;
   else h+=`<div class="cofre-hero">
     <div class="cofre-top"><span>No cofrinho</span><button class="ib" data-a="cofreOpen" aria-label="Ajustar cofrinho">${svg(IC.dots)}</button></div>
+    <span class="hero-ic">${svg(IC.piggy)}</span>
     <b class="n cofre-big">${fmt(r.acc)}</b>
     <span class="chip ${r.g>0?'ok':''} n">${r.g>0?`+ ${fmt(r.g)} em ${mes}`:`nada entra em ${mes}`}</span>
     <div class="cofre-kv"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div><div><span>Fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div>
@@ -1681,18 +1698,21 @@ function planDividas(){
   :`<div class="sf"><div class="empty"><b>Nenhuma dívida cadastrada</b>Com a taxa de juros preenchida, o app mostra o saldo devedor real e simula a antecipação de parcelas.</div></div>`)+`</div>`;
 }
 function planReservas(){
-  const mensal=sum(reservas),total=r2(reservas.reduce((s,r)=>s+num(r.value)*r.months,0)),guard=r2(reservas.reduce((s,r)=>s+num(r.saved),0));
-  let h=`<div class="sec"><div class="sec-h"><h2>Reservas</h2><button class="btn pri sm" data-a="resOpen">Nova reserva</button></div>`;
-  if(!reservas.length)return h+`<div class="sf"><div class="empty"><b>Nenhuma reserva ainda</b>Cadastre um gasto recorrente e por quantos meses quer estar coberto. O app calcula quanto guardar.</div></div></div>`;
-  h=`<div class="sf tot" style="margin-top:16px"><span>Total reservado hoje</span><b class="n">${fmt(guard)}</b>
-    <div class="two"><div><span>Reserva necessária</span><b class="n">${fmt(total)}</b></div><div><span>Falta guardar</span><b class="n">${fmt(Math.max(r2(total-guard),0))}</b></div></div></div>`+h+`
-  <div class="sf" style="margin-top:10px">`+reservas.map(r=>{
-    const t=r2(r.value*r.months),pct=t>0?Math.min(r.saved/t*100,100):0;
-    return `<button class="row-m" data-a="resOpen" data-id="${esc(r.id)}" style="display:block;width:100%;padding:13px 15px;border-bottom:1px solid var(--line);border-radius:0">
-      <span style="display:flex;align-items:center;gap:10px"><span class="row-n">${esc(r.name)}<small><span class="n">${fmt(r.value)}</span> por mês, cobrindo ${pl(r.months,'mês','meses')}</small></span>
-        <span class="n row-v">${fmt(t)}</span></span>
-      <span class="bar" style="display:block;margin:10px 0 6px"><i style="width:${pct}%"></i></span>
-      <span class="hint">Guardado <span class="n">${fmt(r.saved)}</span> (${Math.round(pct)}%)</span></button>`;}).join('')+`</div></div>`;
+  const total=r2(reservas.reduce((s,r)=>s+num(r.value)*r.months,0)),guard=r2(reservas.reduce((s,r)=>s+num(r.saved),0)),falta=Math.max(r2(total-guard),0),pct=total>0?Math.min(guard/total*100,100):0;
+  let h=`<div class="cofre-hero res">
+    <div class="cofre-top"><span>Total reservado</span><button class="ib" data-a="resOpen" aria-label="Nova reserva">${svg(IC.plus)}</button></div>
+    <span class="hero-ic">${svg(IC.house)}</span>
+    <b class="n cofre-big">${fmt(guard)}</b>
+    <span class="chip info n">${reservas.length?(falta>0?`faltam ${fmt(falta)}`:'tudo coberto'):'nenhuma reserva ainda'}</span>
+    <div class="hero-bar"><i style="width:${pct}%"></i></div>
+    <div class="cofre-kv"><div><span>Necessário</span><b class="n">${fmt(total)}</b></div><div><span>Por mês</span><b class="n">${fmt(sum(reservas))}</b></div><div><span>Coberto</span><b class="n">${Math.round(pct)}%</b></div></div>
+  </div>`;
+  if(!reservas.length)return h+`<div class="sf" style="margin-top:14px"><div class="empty"><b>Nenhuma reserva ainda</b>Cadastre um gasto que não pode atrasar e por quantos meses quer estar coberto. O app calcula quanto guardar.<br><button class="btn pri sm" data-a="resOpen" style="margin-top:12px">Nova reserva</button></div></div>`;
+  h+=`<div class="sec-h" style="margin-top:22px"><h2>Suas reservas</h2><button class="btn pri sm" data-a="resOpen">Nova reserva</button></div><div class="sf">`+reservas.map(r=>{
+    const t=r2(r.value*r.months),p=t>0?Math.min(r.saved/t*100,100):0;
+    return `<button class="res-row" data-a="resOpen" data-id="${esc(r.id)}">
+      <span class="rr-top"><span class="rr-n"><b>${esc(r.name)}</b><small><span class="n">${fmt(r.value)}</span>/mês · ${pl(r.months,'mês','meses')}</small></span><span class="rr-v"><b class="n">${fmt(r.saved)}</b><small class="n">de ${fmt(t)}</small></span></span>
+      <span class="cr-bar res"><i style="width:${p?Math.max(p,3):0}%"></i></span></button>`;}).join('')+`</div>`;
   return h;
 }
 V.planos=()=>{
