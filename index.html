@@ -1824,7 +1824,7 @@ const hLabel=t=>t?(t.endsWith(':00')?t.slice(0,2)+'h':t.replace(':','h')):'';
 function sessionMsg(name,spp,custom){
   if(custom&&custom.trim())return custom.replace(/\{n\}/g,spp);
   const oque=/m[uú]sica|aula/i.test(name)?`${spp} aulas de música`:`${spp} sessões`;
-  return `Olá! Tudo bem?\n\nPassando para informar que fiz o pagamento das últimas ${oque}.\n\nMuito obrigado!\nSegue comprovante.`;
+  return `Olá! Tudo bem?\n\nPassando para informar que fiz o pagamento das próximas ${oque}.\n\nMuito obrigado!\nSegue comprovante.`;
 }
 function tabNames(){return sessions.tabNames||(sessions.tabNames={pag:'Terapia e música',est:'Estética'});}
 function estWhen(e){
