@@ -1079,19 +1079,19 @@ function cofreCfg(){return planning.cofre||(planning.cofre={pct:50,base:0});}
 function cofreRows(){
   const cf=cofreCfg();let acc=r2(cf.base);
   return keys().filter(k=>cmpKey(k,nowKey())>=0).map(k=>{
-    const s=r2(totals(k).livre),g=s>0?r2(s*cf.pct/100):s;acc=r2(acc+g);
+    const s=r2(totals(k).livre),g=s>0?r2(s*cf.pct/100):0;acc=r2(acc+g);
     return {k,s,g,livre:s>0?r2(s-g):0,acc};});
 }
 function cofreHTML(){
   const cf=cofreCfg(),rows=cofreRows(),r=rows.find(x=>x.k===cur),fim=rows[rows.length-1];
   let h=`<div class="sec-h" style="margin-top:22px"><h2>Cofrinho</h2><button class="btn sm" data-a="cofreOpen">Ajustar</button></div>`;
   if(!r)h+=`<div class="sf"><div class="empty"><b>Mês que já passou</b>O cofrinho conta do mês atual em diante.</div></div>`;
-  else h+=`<div class="sf tot"><span>${r.g>=0?'Vai pro cofrinho':'Sai do cofrinho'} em ${esc(cur.split(' ')[0].toLowerCase())}</span>
-    <b class="n ${r.g>=0?'ok':'bad'}">${fmt(Math.abs(r.g))}</b>
+  else h+=`<div class="sf tot"><span>Vai pro cofrinho em ${esc(cur.split(' ')[0].toLowerCase())}</span>
+    <b class="n ${r.g>0?'ok':''}">${fmt(r.g)}</b>
     <div class="two"><div><span>Sobra do mês</span><b class="n ${r.s>=0?'':'bad'}">${fmt(r.s)}</b></div><div><span>Livre pra você</span><b class="n">${fmt(r.livre)}</b></div></div>
     <div class="two" style="border-top:none;padding-top:0;margin-top:12px"><div><span>No cofrinho depois deste mês</span><b class="n">${fmt(r.acc)}</b></div><div><span>No fim de ${esc(fim.k.split(' ')[1])}</span><b class="n ok">${fmt(fim.acc)}</b></div></div></div>`;
-  h+=`<p class="hint" style="margin:10px 4px 0">${cf.pct}% de cada sobra vai pro cofrinho e o resto fica livre. Mês no vermelho tira do cofrinho. Já guardado hoje: <b class="n">${fmt(cf.base)}</b>.</p>`;
-  h+=`<div class="sf" style="margin-top:12px">`+rows.map(x=>`<div class="row flat${x.k===cur?' cur':''}"><span class="row-n">${esc(short(x.k))}<small>sobra <span class="n">${fmt(x.s)}</span> · ${x.g>=0?`guarda <span class="n">${fmt(x.g)}</span>`:`<span class="bad">tira <span class="n">${fmt(-x.g)}</span></span>`}</small></span><span class="n row-v">${fmt(x.acc)}</span></div>`).join('')+`</div>`;
+  h+=`<p class="hint" style="margin:10px 4px 0">${cf.pct}% de cada sobra vai pro cofrinho e o resto fica livre. Mês sem sobra não guarda nada, e o cofrinho fica como está. Já guardado hoje: <b class="n">${fmt(cf.base)}</b>.</p>`;
+  h+=`<div class="sf" style="margin-top:12px">`+rows.map(x=>`<div class="row flat${x.k===cur?' cur':''}"><span class="row-n">${esc(short(x.k))}<small>sobra <span class="n">${fmt(x.s)}</span> · ${x.g>0?`guarda <span class="n">${fmt(x.g)}</span>`:`não guarda nada`}</small></span><span class="n row-v">${fmt(x.acc)}</span></div>`).join('')+`</div>`;
   return h;
 }
 A.cofreOpen=()=>{const cf=cofreCfg();
