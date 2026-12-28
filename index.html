@@ -1377,7 +1377,7 @@ V.cartoes=()=>{
 AFTER.cartoes=()=>ON.sim();
 A.cardPick=d=>{cardSel=d.card;render();};
 function cardColor(c){
-  const n=c.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const n=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const M=[['btg','#0B1F45','#22468F'],['picpay','#11C76F','#0A8F4E'],['infinit','#1B1B1F','#3C3C44'],['shopee','#FF6A3D','#E8412A'],['nubank','#9A2BE0','#6A0DAD'],['inter','#FF8A00','#E5486A'],['c6','#2A2A2E','#111114'],['itau','#FF7A00','#E05A00'],['mercado','#2D7FF9','#1450B8'],['santander','#EC1C24','#B3121A'],['caixa','#1C5DB0','#0E3D7A'],['bradesco','#CC092F','#8A061F']];
   const f=M.find(m=>n.includes(m[0]));
   if(f)return `linear-gradient(135deg,${f[1]},${f[2]})`;
