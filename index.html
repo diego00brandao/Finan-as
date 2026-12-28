@@ -479,6 +479,7 @@ nav button{font-size:11px}
 .wc-kv small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-bottom:2px}
 .wc-kv b{font-size:12.5px;font-weight:700;white-space:nowrap}
 .wc-dots{display:flex;gap:6px;margin-top:18px}.wc-dots i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}.wc-dots i.on{background:#fff;border-color:#fff}
+.wdpick{display:flex;gap:6px;flex-wrap:wrap}.wdpick button{flex:1;min-width:40px;padding:9px 0;border-radius:12px;background:var(--surf2);font-size:13px;font-weight:700;color:var(--tx2)}.wdpick button.on{background:var(--ac);color:#fff}
 .wc-acts{display:flex;justify-content:center;gap:8px;margin:-4px 0 4px}
 .wdots{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
 .wdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
@@ -754,7 +755,7 @@ function nSessions(raw){const o={};if(raw&&typeof raw==='object'&&!Array.isArray
   o.tabNames={pag:String(tn.pag||'').trim()||'Terapia e música',est:String(tn.est||'').trim()||'Estética'};
   return o;}
 function nSessionItem(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',spp:Math.max(1,parseInt(i?.spp,10)||4),
-  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36),msg:typeof i?.msg==='string'?i.msg:''};}
+  pays:(Array.isArray(i?.pays)?i.pays:[]).filter(p=>p&&typeof p.date==='string').map(p=>({date:p.date,n:Math.max(1,parseInt(p.n,10)||1)})).slice(-36),msg:typeof i?.msg==='string'?i.msg:'',dias:(Array.isArray(i?.dias)?i.dias:[]).map(Number).filter(n=>n>=0&&n<=6),hora:/^\d{2}:\d{2}$/.test(i?.hora||'')?i.hora:''};}
 function nSessionItems(raw){return Array.isArray(raw)?raw.map(nSessionItem):[];}
 function nReserva(i){return {id:String(i?.id??genId()),name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),months:Math.max(1,parseInt(i?.months,10)||1),saved:r2(i?.saved)};}
 function nReservas(raw){return Array.isArray(raw)?raw.map(nReserva):[];}
@@ -1155,8 +1156,12 @@ A.chartSel=(d,el)=>{chartSel=d.k;document.querySelectorAll('#ch-wrap .sm-col').f
   $('sm-r').textContent=fmt(num(d.r));$('sm-d').textContent=fmt(num(d.d));const sl=$('sm-l');sl.textContent=fmt(l);sl.className='n '+(l<0?'bad':'ok');applyBlur();};
 A.chartFilter=d=>{chartFilter=d.f;render();};
 function agendaHTML(){
-  const hoje=todayISO(),evs=(sessions.estetica||[]).filter(e=>!e.done&&e.date>=hoje).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,4);
+  const hoje=todayISO();let evs=(sessions.estetica||[]).filter(e=>!e.done&&e.date>=hoje).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   const due=sessionItems.filter(sesDue);
+  const rec=[];const now=new Date();
+  for(let k=0;k<8;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    sessionItems.forEach(it=>{if((it.dias||[]).includes(d.getDay())){if(k===0&&it.hora){const [hh,mm]=it.hora.split(':').map(Number);if(now.getHours()*60+now.getMinutes()>hh*60+mm+60)return;}rec.push({date:iso,time:it.hora,desc:it.name,rec:true});}});}
+  evs.push(...rec);evs.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));evs.splice(6);
   if(!evs.length&&!due.length)return '';
   const dd=e=>Math.round((new Date(e.date+'T12:00')-new Date(hoje+'T12:00'))/864e5);
   const quando=n=>n===0?'Hoje':n===1?'Amanhã':`Em ${n} dias`;
@@ -2185,10 +2190,14 @@ A.sesItem=d=>{
   const it=d.id?sessionItems.find(s=>s.id===d.id):null;ctx.ses=it?it.id:null;
   sheet(head(it?'Editar item':'Novo item de sessões','Quem você paga por sessão e de quantas em quantas sessões o pagamento fecha.')+`<div class="sh-b fg" data-enter="sesItemOk">
     ${F('Nome','si-nome',it?.name||'',`placeholder="Ex.: Fisioterapia" ${it?'':'data-focus'}`)}${FI('Sessões por pagamento','si-spp',it?.spp||4)}
+    <div class="fd"><span>Dias da semana</span><div class="wdpick" id="si-dias">${WD.map((w,n)=>`<button type="button" class="${(it?.dias||[]).includes(n)?'on':''}" data-a="wdTog" data-n="${n}">${w}</button>`).join('')}</div></div>
+    <label class="fd"><span>Horário</span><input class="in" type="time" id="si-hora" value="${esc(it?.hora||'')}"></label>
+    <p class="hint">Com os dias marcados, o app mostra as próximas sessões no Início.</p>
     <label class="fd"><span>Mensagem de pagamento</span><textarea class="in" id="si-msg" rows="7" ${d.msg?'data-focus':''}>${esc(it?sessionMsg(it.name,it.spp,it.msg):'')}</textarea></label>
     <p class="hint">Escreva do seu jeito. Onde puser <b>{n}</b>, o app troca pelo número de sessões. Apague tudo para voltar à mensagem padrão.</p></div>`
     +acts('sesItemOk',it?'Salvar':'Adicionar')+(it?`<div class="sh-more">${lnk('sesItemDel',IC.trash,'Excluir item e histórico','','dng')}</div>`:''));
 };
+A.wdTog=(d,el)=>{el.classList.toggle('on');};
 A.sesItemOk=()=>{
   const name=val('si-nome'),spp=pint(val('si-spp'));
   if(!name){toast('Dê um nome ao item.','err');return;}
@@ -2196,8 +2205,9 @@ A.sesItemOk=()=>{
   const it=sessionItems.find(s=>s.id===ctx.ses);
   let msg=($('si-msg')?.value??'').trim();
   if(msg&&msg===sessionMsg(name,spp))msg='';
-  if(it)Object.assign(it,{name,spp,msg});
-  else{const id=genId();sessionItems.push({id,name,spp,pays:[],msg});sessions[id]=[];save('sessions');}
+  const dias=[...document.querySelectorAll('#si-dias button.on')].map(b=>+b.dataset.n),hora=val('si-hora')||'';
+  if(it)Object.assign(it,{name,spp,msg,dias,hora});
+  else{const id=genId();sessionItems.push({id,name,spp,pays:[],msg,dias,hora});sessions[id]=[];save('sessions');}
   save('sessionItems');closeSheet();render();toast(it?'Item salvo.':'Item adicionado.');
 };
 A.sesItemDel=async()=>{
