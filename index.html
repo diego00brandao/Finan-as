@@ -479,6 +479,9 @@ nav button{font-size:11px}
 .wc-l{margin-top:auto;font-size:13.5px;font-weight:600;opacity:.85}
 .wc-v{font-family:var(--fd);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
 .row.cur{background:var(--ac-soft)}
+.alloc2{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.a2-n{flex:1;min-width:0}.a2-n b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a2-n small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.a2-v{white-space:nowrap;font-size:14px}
 .lastpay{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:9px 12px;border-radius:14px;background:var(--surf2);font-size:13px;color:var(--tx2)}
 .lastpay b{color:var(--tx);font-weight:700}
 .payhist{margin:-4px 0 12px}.payhist summary{padding:4px 2px 8px;font-size:13px}
@@ -1639,15 +1642,14 @@ function planExtra(){
   if(total||al.length){
     const ops=destOptions(),grupos=[...new Set(ops.map(o=>o.g))];
     h+=`<div class="sec"><div class="sec-h"><h2>Para onde vai o extra</h2><span class="chip ${disp>0?'info':disp<0?'bad':'ok'} n">${disp>=0?`${fmt(disp)} sem destino`:`passou ${fmt(-disp)}`}</span></div>
-      <div class="sf sf-p"><p class="hint" style="margin-bottom:12px">O que não tiver destino fica no mês e entra no "Livre". O que você destinar sai do livre.</p>
+      <div class="sf sf-p"><p class="hint" style="margin-bottom:12px">O extra fica separado do mês. Escolha pra onde vai cada parte: dívida, reserva ou cobrir o que falta num mês.</p>
       ${ops.length?`<div class="fg">
         <select class="in" id="dst-to" data-c="dst" aria-label="Destino">${grupos.map(g=>`<optgroup label="${esc(g)}">${ops.filter(o=>o.g===g).map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</optgroup>`).join('')}</select>
         <div style="display:flex;gap:8px"><input class="in num money" id="dst-val" data-i="dst" data-keep inputmode="decimal" placeholder="0,00" aria-label="Valor" style="flex:1;min-width:0">
           <button class="btn" data-a="dstMax">Máximo</button><button class="btn pri" data-a="dstOk">Destinar</button></div>
         <p id="dst-hint" class="hint"></p></div>`:''}
-      ${al.map(a=>`<div class="alloc"><span class="chip">${tipoL[a.tipo]||a.tipo}</span>
-        <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a.tipo==='mes'?longK(a.name):a.name)}${a.parc?` <span class="dim">(${pl(a.parc,'parcela','parcelas')})</span>`:''}</span>
-        <b class="n">${fmt(a.value)}</b><button class="btn sm" data-a="undoDest" data-id="${esc(a.id)}">Desfazer</button></div>`).join('')}
+      ${al.map(a=>`<div class="alloc2"><span class="a2-n"><b>${esc(a.tipo==='mes'?longK(a.name):a.name)}</b><small>${tipoL[a.tipo]||a.tipo}${a.parc?` · ${pl(a.parc,'parcela','parcelas')}`:''}</small></span>
+        <b class="n a2-v">${fmt(a.value)}</b><button class="ib sm" data-a="undoDest" data-id="${esc(a.id)}" aria-label="Desfazer destino de ${esc(a.name)}">${svg(IC.trash,15)}</button></div>`).join('')}
       </div></div>`;
   }
   return h;
