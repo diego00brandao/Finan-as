@@ -603,7 +603,7 @@ const same=(a,b)=>String(a).toLowerCase().trim()===String(b).toLowerCase().trim(
 /* ── estado ── */
 let data={},sessions={},sessionItems=[],planning={metas:[],reserva:0,dividas:[]},reservas=[];
 let cards={list:[],limits:{},avulsos:{},parceladas:[]};
-let cardSel=null,cardTab='cartoes',cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
+let mesCiclo=new Date().getDate()>=15?'d2':'d1',cardSel=null,cardTab='cartoes',cur=null,tab='inicio',blurred=true,planTab='extra',sesTab='pag',chartFilter='all',chartSel=null,ctx={};
 
 /* ── normalização (mesmo formato de dados das versões anteriores) ── */
 const nItem=i=>({name:String(i?.name??'').trim()||'Sem nome',value:r2(i?.value),paid:!!i?.paid});
@@ -1072,7 +1072,8 @@ function cycleHTML(c){
       <textarea class="in" id="nt-${c}" data-i="note" data-c="${c}" rows="2" placeholder="Algo para lembrar neste ciclo" aria-label="Anotação do ${CYCLES[c]}">${esc(note)}</textarea></details>
   </div>`;
 }
-V.mes=()=>monthBar()+cycleHTML('d1')+cycleHTML('d2');
+V.mes=()=>monthBar()+`<div class="seg" style="margin-top:14px">${['d1','d2'].map(c=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${CYCLES[c]}</button>`).join('')}</div>`+cycleHTML(mesCiclo);
+A.mesCiclo=d=>{mesCiclo=d.v;render(true);};
 ON.note=(d,el)=>{ensure(cur)[d.c==='d1'?'note1':'note2']=el.value;save('data');};
 A.paid=d=>{const it=data[cur]?.[d.c]?.[+d.i];if(!it)return;it.paid=!it.paid;save('data');render();};
 A.addExp=d=>{
