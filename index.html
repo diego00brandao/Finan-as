@@ -585,9 +585,9 @@ nav button{font-size:11px}
 .cc-b{display:block;width:100%;border-radius:10px;background:color-mix(in srgb,var(--tx) 16%,transparent);transform-origin:bottom;animation:ccGrow .7s cubic-bezier(.2,.9,.3,1.15) both;transition:background .2s}
 .cc-col.on .cc-b{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 40%,#fff),color-mix(in srgb,var(--tint) 75%,#fff));box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
 .cc-col:hover .cc-b{background:color-mix(in srgb,var(--tx) 26%,transparent)}
-.cc-col.paid .cc-b{background:color-mix(in srgb,var(--ok) 28%,transparent)}
-.cc-col.paid.on .cc-b{background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 55%,#fff),var(--ok))}
-.cc-col.paid .cc-m{color:var(--ok)}
+.cc-col.paid .cc-b{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tx) 10%,transparent) 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tx) 22%,transparent)}
+.cc-col.paid.on .cc-b{box-shadow:inset 0 0 0 2px var(--tx)}
+.cc-col.paid .cc-m{color:var(--tx3)}
 .cc-m svg{vertical-align:-1px;margin-right:1px}
 .cc-m{font-size:11px;font-weight:600;color:var(--tx2)}
 .cc-col.on .cc-m{color:var(--tx);font-weight:800}
