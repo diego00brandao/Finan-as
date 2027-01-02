@@ -1255,7 +1255,7 @@ function cycleHTML(c){
       <textarea class="in" id="nt-${c}" data-i="note" data-c="${c}" rows="2" placeholder="Algo para lembrar neste ciclo" aria-label="Anotação do ${CYCLES[c]}">${esc(note)}</textarea></details>
   </div>`;
 }
-V.mes=()=>`<div class="seg" style="margin-bottom:14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2]].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+cycleHTML(mesCiclo==='cofre'?'d2':mesCiclo);
+V.mes=()=>`<h1>Mês</h1><p class="lead">Receitas e despesas de cada ciclo</p><div class="seg" style="margin:16px 0 14px">${[['d1',CYCLES.d1],['d2',CYCLES.d2]].map(([c,l])=>`<button class="${mesCiclo===c?'on':''}" data-a="mesCiclo" data-v="${c}">${l}</button>`).join('')}</div>`+monthBar()+cycleHTML(mesCiclo==='cofre'?'d2':mesCiclo);
 function cofreCfg(){const c=planning.cofre||(planning.cofre={pct:50,base:0,saques:[]});if(!Array.isArray(c.saques))c.saques=[];return c;}
 function cofreRows(){
   const cf=cofreCfg();let acc=r2(cf.base);
