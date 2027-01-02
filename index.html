@@ -585,6 +585,10 @@ nav button{font-size:11px}
 .cc-b{display:block;width:100%;border-radius:10px;background:color-mix(in srgb,var(--tx) 16%,transparent);transform-origin:bottom;animation:ccGrow .7s cubic-bezier(.2,.9,.3,1.15) both;transition:background .2s}
 .cc-col.on .cc-b{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 40%,#fff),color-mix(in srgb,var(--tint) 75%,#fff));box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
 .cc-col:hover .cc-b{background:color-mix(in srgb,var(--tx) 26%,transparent)}
+.cc-col.paid .cc-b{background:color-mix(in srgb,var(--ok) 28%,transparent)}
+.cc-col.paid.on .cc-b{background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 55%,#fff),var(--ok))}
+.cc-col.paid .cc-m{color:var(--ok)}
+.cc-m svg{vertical-align:-1px;margin-right:1px}
 .cc-m{font-size:11px;font-weight:600;color:var(--tx2)}
 .cc-col.on .cc-m{color:var(--tx);font-weight:800}
 .cc-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -1674,18 +1678,18 @@ function kfmt(v){return v>=1000?(Math.round(v/100)/10).toLocaleString('pt-BR')+'
 function cardTint(c){const g=cardColor(c),m=g.match(/#[0-9a-fA-F]{6}|hsl\([^)]*\)/g)||[];return m[1]||m[0]||'var(--ac)';}
 function cardChart(c){
   const ks=keys().filter(k=>cmpKey(k,nowKey())>=0).slice(0,12);if(!ks.length)return '';
-  const vals=ks.map(k=>({k,v:r2(sum([...data[k].d1,...data[k].d2].filter(d=>cardMatch(d.name,c))))}));
+  const vals=ks.map(k=>{const its=[...data[k].d1,...data[k].d2].filter(d=>cardMatch(d.name,c));return {k,v:r2(sum(its)),paid:its.length>0&&its.every(d=>d.paid)};});
   const mx=Math.max(...vals.map(x=>x.v),0);if(mx<=0)return '';
-  const tot=r2(vals.reduce((a,x)=>a+x.v,0)),n=vals.filter(x=>x.v>0).length,sel=vals.find(x=>x.v>0)||vals[0],ult=[...vals].reverse().find(x=>x.v>0);
+  const tot=r2(vals.reduce((a,x)=>a+x.v,0)),falta=r2(vals.filter(x=>!x.paid).reduce((a,x)=>a+x.v,0)),n=vals.filter(x=>x.v>0).length,sel=vals.find(x=>x.v>0&&!x.paid)||vals.find(x=>x.v>0)||vals[0],ult=[...vals].reverse().find(x=>x.v>0);
   const tint=cardTint(c);
   return `<div class="sf sf-p cc-card" style="--tint:${tint};margin-top:12px">
-    <div class="cc-head"><div><span class="cc-lbl">Faturas mês a mês</span><b class="n cc-big" id="cc-big">${fmt(sel.v)}</b><span class="cc-sub" id="cc-sub">fatura de ${esc(longK(sel.k).toLowerCase())}</span></div>
-      <div class="cc-tot"><span>Total</span><b class="n">${fmt(tot)}</b></div></div>
-    <div class="cchart" id="cchart">${vals.map((x,i)=>`<button class="cc-col${x.k===sel.k?' on':''}" data-a="ccPick" data-k="${esc(x.k)}" data-v="${x.v}"><span class="cc-track"><span class="cc-b" style="height:${x.v>0?Math.max(x.v/mx*100,4):0}%;animation-delay:${i*45}ms"></span></span><span class="cc-m">${esc(x.k.slice(0,3).toLowerCase())}</span></button>`).join('')}</div>
+    <div class="cc-head"><div><span class="cc-lbl">Faturas mês a mês</span><b class="n cc-big" id="cc-big">${fmt(sel.v)}</b><span class="cc-sub" id="cc-sub">fatura de ${esc(longK(sel.k).toLowerCase())}${sel.paid?' · paga':''}</span></div>
+      <div class="cc-tot"><span>Falta pagar</span><b class="n">${fmt(falta)}</b></div></div>
+    <div class="cchart" id="cchart">${vals.map((x,i)=>`<button class="cc-col${x.k===sel.k?' on':''}${x.paid?' paid':''}" data-a="ccPick" data-k="${esc(x.k)}" data-v="${x.v}" data-p="${x.paid?1:''}"><span class="cc-track"><span class="cc-b" style="height:${x.v>0?Math.max(x.v/mx*100,4):0}%;animation-delay:${i*45}ms"></span></span><span class="cc-m">${x.paid?svg(IC.check,11):''}${esc(x.k.slice(0,3).toLowerCase())}</span></button>`).join('')}</div>
     <div class="cc-foot"><div><span>Média</span><b class="n">${fmt(r2(tot/n))}</b></div><div><span>Meses com fatura</span><b class="n">${n}</b></div><div><span>Termina em</span><b class="n">${esc(short(ult.k))}</b></div></div></div>`;
 }
 A.ccPick=(d,el)=>{document.querySelectorAll('#cchart .cc-col').forEach(b=>b.classList.toggle('on',b===el));
-  const big=$('cc-big'),sub=$('cc-sub');if(big){big.textContent=fmt(num(d.v));big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop');}if(sub)sub.textContent=`fatura de ${longK(d.k).toLowerCase()}`;applyBlur();};
+  const big=$('cc-big'),sub=$('cc-sub');if(big){big.textContent=fmt(num(d.v));big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop');}if(sub)sub.textContent=`fatura de ${longK(d.k).toLowerCase()}${d.p?' · paga':''}`;applyBlur();};
 const PAL=[['#2D6BFF','#1A3FB0'],['#11C76F','#0A8F4E'],['#FF6A3D','#E8412A'],['#9A2BE0','#6A0DAD'],['#FF8A00','#E5486A'],['#00B3C7','#00788A'],['#E5397A','#A3164E'],['#3C3C44','#1B1B1F'],['#F2B705','#C98A00'],['#4C5BD4','#2B2F8F'],['#2FA36B','#1D6B45'],['#8A5A44','#5A3826']];
 const palG=i=>`linear-gradient(135deg,${PAL[i][0]},${PAL[i][1]})`;
 function colorOf(kind,key,idx){const v=planning?.cores?.[kind+':'+key];if(Number.isInteger(v)&&PAL[v])return palG(v);
